@@ -1,0 +1,32 @@
+/* Added with the React app: sliding header, up / down arrows, reading files. */
+.top-app-bar { transition: transform .25s ease; }
+.top-app-bar.away:not(:has(:focus-visible)) { transform: translateY(-105%); }
+
+.scroll-arrows { position: fixed; inset-inline-end: 14px; bottom: 92px; z-index: 7; display: flex; flex-direction: column; gap: 8px; }
+.scroll-arrows button { width: 46px; height: 46px; padding: 0; border: 1px solid var(--md-outline-variant); border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-1); color: var(--md-primary); box-shadow: var(--elev-3); cursor: pointer; transition: opacity .2s; }
+.scroll-arrows .msr { font-size: 30px; }
+.scroll-arrows button:disabled { opacity: .35; cursor: default; box-shadow: none; }
+.scroll-arrows button:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 2px; }
+@media (max-width: 640px) {
+    .scroll-arrows { inset-inline-end: 8px; bottom: 124px; }
+    .scroll-arrows button { width: 42px; height: 42px; }
+}
+@media print { .scroll-arrows { display: none; } }
+
+.dialog .snackbar { z-index: 60; }
+.snackbar:not(.show) { visibility: hidden; transition: transform .25s, visibility 0s .25s; }
+
+.ld-files-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.ld-files-row .file-chips { margin: 0; }
+.file-chip a { color: inherit; }
+.ld-read { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 18px; }
+.ld-read .btn.filled { flex: 1 1 240px; justify-content: center; min-height: 52px; font-size: 17px; }
+.ld-note { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--st-started-bg); color: var(--st-started-ink); font-size: 14px; }
+.ld-note.ok { background: var(--st-done-bg); color: var(--st-done-ink); }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .top-app-bar { transition: none; }
+    .spin { animation-duration: 4s; }
+}

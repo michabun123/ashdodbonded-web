@@ -1,0 +1,33 @@
+import type {SheetItem} from '../types';
+
+export type ItemState = 'none' | 'started' | 'done' | 'over';
+/** State -> text key and icon. Colour is never the only sign. */
+export const ITEM_STATES: Record<ItemState, [string, string]> = {none: ['stNone', 'radio_button_unchecked'], started: ['stStarted', 'pending'],
+    done: ['stDone', 'check_circle'], over: ['stOver', 'error']};
+
+const GOODS_ICONS: [RegExp, string][] = [[/furn|chair|table|sofa/i, 'chair'], [/pizza|oven/i, 'local_pizza'], [/pipe|tube/i, 'plumbing'],
+    [/valve|cylinder/i, 'valve'], [/crate|plast/i, 'deployed_code'], [/cloth|textil|shoe|garment/i, 'apparel'], [/food|drink|wine|beer/i, 'restaurant'],
+    [/chemic|paint|acid/i, 'science'], [/elect|cable|lamp|light/i, 'bolt'], [/machin|engine|motor|parts/i, 'precision_manufacturing'],
+    [/paper|book|print/i, 'menu_book'], [/toy|game/i, 'toys'], [/medic|pharm/i, 'medication'], [/tyre|tire|wheel|auto|car\b/i, 'tire_repair'],
+    [/glass|ceram|tile/i, 'grid_view'], [/wood|timber/i, 'forest']];
+
+export const num = (n: unknown, digits = 0) => Number(n ?? 0).toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: 3});
+export const percent = (a: number, b: number) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
+export const stateOf = (actual: number, declared: number): ItemState => actual > declared ? 'over' : actual === declared ? 'done' : actual > 0 ? 'started' : 'none';
+export const goodsName = (i: SheetItem) => (i.goods ?? '').replace(/^\s*STC\s*[;:,]\s*/i, '') || i.consignee || i.marks || `#${i.lineNo}`;
+export const goodsIcon = (i: SheetItem) => GOODS_ICONS.find(([re]) => re.test(i.goods ?? ''))?.[1] ?? 'package_2';
+
+/** ISO 6346: the last digit of a container number checks the rest. null = not a full number yet. */
+export function containerCheck(text: string): boolean | null {
+    const c = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z]{4}\d{7}$/.test(c)) return null;
+    const value = (ch: string) => {
+        if (/\d/.test(ch)) return Number(ch);
+        const n = ch.charCodeAt(0) - 55;
+        return n + Math.floor((n - 1) / 10);                  // 11, 22 and 33 are skipped
+    };
+    const sum = [...c.slice(0, 10)].reduce((s, ch, i) => s + value(ch) * 2 ** i, 0);
+    return sum % 11 % 10 === Number(c[10]);
+}
+
+export const parseNumber = (v: string) => { const s = v.replace(/[,\s]/g, ''); return s === '' ? null : Number(s); };
