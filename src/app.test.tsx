@@ -1,7 +1,7 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, expect, it, vi} from 'vitest';
 import {App} from './App';
-import {checkSession, fillForm, flushSave} from './actions';
+import {approveItem, checkSession, fillForm, flushSave} from './actions';
 import {get, set} from './store';
 import type {Report} from './types';
 
@@ -12,10 +12,13 @@ const report: Report = {
 };
 let calls: {url: string; method: string; body: unknown}[];
 let offline: boolean;
+const forklift = {id: 5, name: 'Forklift driver', icon: 'forklift', reportField: 'FORKLIFT_OPERATORS', active: true};
+let employees: object[];
 
 beforeEach(async () => {
     calls = [];
     offline = false;
+    employees = [];
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async (url: string, o: RequestInit = {}) => {
         const method = o.method ?? 'GET', body = typeof o.body === 'string' ? JSON.parse(o.body) : o.body;
@@ -26,6 +29,13 @@ beforeEach(async () => {
         if (url === '/api/v1/settings') return json({packageTypes: [{code: 'CTN', nameEn: 'Carton'}, {code: 'PAL', nameEn: 'Pallet'}], minColumns: 10, maxColumns: 40, sheetReading: false});
         if (url.startsWith('/api/v1/tally-reports?')) return json({content: []});
         if (url.startsWith('/api/v1/sheets/samples/')) return new Response(new Uint8Array([1]), {status: 200});
+        if (url === '/api/v1/job-roles') return json([forklift]);
+        if (url === '/api/v1/employees') return json(employees);
+        if (url === '/api/v1/employees/from-report') {
+            const added = {id: 1, fullName: (body as {fullName: string}).fullName, active: true, roleIds: [5]};
+            employees.push(added);
+            return json(added);
+        }
         if (method === 'PUT') return json({...report, ...(body as object)});
         if (url === '/api/v1/sheets') return json(report);
         return json([]);
@@ -53,7 +63,10 @@ it('a number typed in the report moves the card', () => {
     act(() => set({view: 'report'}));
     fireEvent.change(document.querySelector('[data-line="2"] [data-c="0"]')!, {target: {value: '2'}});
     act(() => set({view: 'sheet'}));
-    expect(document.querySelector('.item-card[data-line="2"]')!.getAttribute('data-state')).toBe('done');
+    const card = () => document.querySelector('.item-card[data-line="2"]')!.getAttribute('data-state');
+    expect(card()).toBe('waiting');
+    act(() => approveItem(2));
+    expect(card()).toBe('done');
 });
 
 it('without network the count stays on the device', async () => {
@@ -159,15 +172,19 @@ it('the side list follows the open container at once: red, yellow, green', () =>
     const visit = () => document.querySelector('.visit')!.getAttribute('data-state');
     expect(visit()).toBe('none');
     type(1, 0, '4');
+    expect(document.querySelector('.visit-progress')!.textContent).toBe('0 of 2 items');
+    act(() => approveItem(1));
     expect(visit()).toBe('started');
     expect(document.querySelector('.visit-progress')!.textContent).toBe('1 of 2 items');
     type(2, 0, '2');
+    expect(visit()).toBe('started');                              // counted, not approved
+    act(() => approveItem(2));
     expect(visit()).toBe('ready');
     type(2, 0, '');
     expect(visit()).toBe('started');
 });
 
-it('says when an item and when the container is complete, but not while a number is being typed', () => {
+it('asks to approve a complete item, but not while a number is being typed', () => {
     vi.useFakeTimers();
     try {
         openSheet();
@@ -176,12 +193,23 @@ it('says when an item and when the container is complete, but not while a number
         type(1, 0, '4');                                          // the beginning of 40
         type(1, 0, '40');
         pause();
-        expect(get().snack).toBeNull();
+        const popup = () => document.querySelector('.dialog.approve');
+        expect(popup()).toBeNull();
         type(1, 0, '4');
         pause();
+        expect(popup()!.textContent).toContain('PIZZA OVEN');
+        expect(document.activeElement!.tagName).toBe('H2');        // an Enter typed after the number approves nothing
+        fireEvent.click(screen.getByRole('button', {name: 'Not yet'}));
+        expect(popup()).toBeNull();
+        expect(get().form.lines[0].approved).toBe(false);
+        fireEvent.click(document.querySelector('[data-line="1"] .tot-approve')!);
+        fireEvent.click(popup()!.querySelector('.approve-btn')!);
+        expect(popup()).toBeNull();
+        expect(document.querySelector('[data-line="1"] .tot-ok')).not.toBeNull();
         expect(get().snack).toMatchObject({text: 'Completed: PIZZA OVEN', done: true});
         type(2, 0, '2');
         pause();
+        fireEvent.click(popup()!.querySelector('.approve-btn')!);
         expect(get().snack).toMatchObject({text: 'Everything is counted! 🎉', done: true});
     } finally { vi.useRealTimers(); }
 });
@@ -208,4 +236,64 @@ it('the item window lists the loads, removes one and leads to the line of the re
     expect(get()).toMatchObject({dialog: null, view: 'report'});
     await waitFor(() => expect((document.activeElement as HTMLElement).dataset.c).toBe('0'));
     await act(flushSave);
+});
+
+it('+ counts one pallet at once, and opens the next cell for cartons without inventing a number', () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    const plus = (line: number) => fireEvent.click(document.querySelector(`#linesBody [data-line="${line}"] .add-load`)!);
+    chosen(1, 'PAL');
+    plus(1);
+    plus(1);
+    expect(get().form.lines[0].counts.slice(0, 3)).toEqual(['1', '1', '']);
+    chosen(2, 'CTN');
+    plus(2);
+    expect(get().form.lines[1].counts[0]).toBe('');
+    expect((document.activeElement as HTMLInputElement).getAttribute('aria-label')).toBe('2.1');
+    expect(get().snack!.text).toBe('Line 2, load 1: type how many packages');
+});
+
+it('the tenth load opens a second row of ten under its own line only', async () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    for (let i = 0; i < 10; i++) type(1, i, '5');
+    const trs = (line: number) => document.querySelectorAll(`#linesBody tr[data-line="${line}"]`);
+    expect([trs(1).length, trs(2).length]).toEqual([2, 1]);
+    expect(trs(1)[1].nextElementSibling).toBe(trs(2)[0]);
+    expect(trs(1)[0].querySelector('.marks')!.getAttribute('rowspan')).toBe('2');
+    type(1, 10, '7');
+    expect(document.querySelector('[data-line="1"] .tot-v')!.textContent).toBe('57');
+    type(1, 10, '');
+    type(1, 9, '');
+    expect(trs(1)).toHaveLength(1);
+    await act(flushSave);
+});
+
+it('a note typed in the table is saved and shown on the item', async () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    fireEvent.change(document.querySelector('[data-line="2"] [data-f=note]')!, {target: {value: 'stands at gate 4'}});
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 2, note: 'stands at gate 4'}]});
+    act(() => set({view: 'sheet'}));
+    expect(document.querySelector('.item-card[data-line="2"] .ic-note')!.textContent).toContain('stands at gate 4');
+});
+
+it('a new name becomes an employee from the list of the field, or later from its chip', async () => {
+    const field = document.querySelector('[data-field="FORKLIFT_OPERATORS"]')!, input = field.querySelector('input')!;
+    const posts = () => calls.filter(c => c.url.endsWith('/from-report')).map(c => c.body);
+    fireEvent.focus(input);
+    fireEvent.change(input, {target: {value: 'Igor Levin'}});
+    expect(field.querySelector('li.hl')!.className).toContain('free');                     // Enter still means: this report only
+    await act(async () => { fireEvent.click(field.querySelector('li.employ')!); });
+    expect(posts()).toEqual([{fullName: 'Igor Levin', reportField: 'FORKLIFT_OPERATORS'}]);
+    expect(get().form.text.forkliftOperators).toBe('Igor Levin');
+    expect(field.querySelector('.chip-add')).toBeNull();
+    fireEvent.change(input, {target: {value: 'Dan'}});
+    fireEvent.keyDown(input, {key: 'Enter'});
+    expect(posts()).toHaveLength(1);
+    await act(async () => { fireEvent.click(field.querySelector('.chip-add')!); });
+    expect(posts()).toHaveLength(2);
+    expect(field.querySelector('.chip-add')).toBeNull();
+    expect(document.querySelector('[data-field="WORKERS"] li.employ')).toBeNull();        // no role fills that field
 });

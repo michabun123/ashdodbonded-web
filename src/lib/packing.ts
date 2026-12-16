@@ -12,6 +12,7 @@ import {loads, palletsOf, patchLine, setCount, type Form} from './form';
 export const PALLET = 'PAL';
 /** Types that stand on the floor by themselves; everything else comes on a pallet, one pallet per load. */
 const STANDS_ALONE = new Set([PALLET, 'CAGE', 'CRADLE']);
+export const standsAlone = (type: string) => STANDS_ALONE.has(type);
 const SEPARATOR = '; ', CODE = '([A-Z0-9_-]+)';
 const INNER = new RegExp(`^(\\d+) ${CODE} × (\\d+) ${CODE} = \\d+ ${CODE}$`), OUTER = new RegExp(`^(\\d+) ${CODE} × (\\d+) ${CODE} \\(\\d+ ${CODE}\\)$`);
 const PLAIN = new RegExp(`^(\\d+) ${CODE}$`);

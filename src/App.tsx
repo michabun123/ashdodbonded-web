@@ -1,5 +1,6 @@
 import {openDialog} from './actions';
 import {Admin} from './components/Admin';
+import {ApproveDialog} from './components/ApproveDialog';
 import {CalcDialog, useCalcTarget} from './components/Calc';
 import {Drawer} from './components/Drawer';
 import {GuideDialog} from './components/Guide';
@@ -17,7 +18,7 @@ import {set, useApp, useT} from './store';
 
 export function App() {
     const ready = useApp(s => s.ready), me = useApp(s => s.me), online = useApp(s => s.online);
-    const dialog = useApp(s => s.dialog), viewing = useApp(s => s.viewing);
+    const dialog = useApp(s => s.dialog), viewing = useApp(s => s.viewing), approving = useApp(s => s.approving[0]);
     const t = useT();
     useCalcTarget();
     if (!me) return ready ? <><Login/><Snackbar/></> : null;
@@ -35,6 +36,7 @@ export function App() {
         {dialog === 'mail' && <MailDialog/>}
         {dialog === 'calc' && <CalcDialog/>}
         {dialog === 'guide' && <GuideDialog/>}
+        {approving !== undefined && <ApproveDialog key={approving} line={approving}/>}
         {viewing && <PhotoViewer photo={viewing}/>}
         <Snackbar/>
     </>;

@@ -16,7 +16,7 @@
     --track: #343b45;
 }
 [data-state="none"]    { --st: var(--st-none);    --st-bg: var(--st-none-bg);    --st-ink: var(--st-none-ink); }
-[data-state="started"] { --st: var(--st-started); --st-bg: var(--st-started-bg); --st-ink: var(--st-started-ink); }
+[data-state="started"], [data-state="waiting"] { --st: var(--st-started); --st-bg: var(--st-started-bg); --st-ink: var(--st-started-ink); }
 [data-state="done"], [data-state="ready"] { --st: var(--st-done);    --st-bg: var(--st-done-bg);    --st-ink: var(--st-done-ink); }
 [data-state="over"]    { --st: var(--st-over);    --st-bg: var(--st-over-bg);    --st-ink: var(--st-over-ink); }
 
@@ -60,7 +60,7 @@
 .state-filters .msr { color: var(--c); }
 .state-filters b { min-width: 22px; padding: 1px 6px; border-radius: 10px; background: var(--md-surface-container); text-align: center; }
 .state-filters [data-filter=none] { --c: var(--st-none); }
-.state-filters [data-filter=started] { --c: var(--st-started); }
+.state-filters [data-filter=started], .state-filters [data-filter=waiting] { --c: var(--st-started); }
 .state-filters [data-filter=done] { --c: var(--st-done); }
 .state-filters [data-filter=over] { --c: var(--st-over); }
 .state-filters button[aria-pressed=true] { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
@@ -276,3 +276,40 @@
 .snackbar.done { background: #11622a; color: #fff; }
 .snackbar.done > .msr { margin-inline-end: 8px; color: #81f0a0; vertical-align: middle; }
 .snackbar.done .snack-action { color: #b5f0c6; }
+
+/* ---------- approving a complete item ---------- */
+:root { --go: #18793a; }
+.btn.approve-btn { background: var(--go); color: #fff; }
+.btn.approve-btn:hover { background: #11622a; }
+.dialog.approve { width: min(440px, 94vw); padding: 26px 24px 18px; border-top: 8px solid var(--go); background: var(--surface-1); color: var(--md-on-surface); }
+.ap-body { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.ap-body p { margin: 0; }
+.ap-body h2 { margin: 0; font-size: 22px; outline: none; }
+.ap-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--st-bg); color: var(--st-ink); animation: ap-pop .35s ease-out; }
+.ap-icon .msr { font-size: 44px; }
+.ap-item { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; font-size: 16px; }
+.ap-item span:last-child { color: var(--md-on-surface-variant); font-size: 13px; }
+.ap-count { color: var(--md-on-surface-variant); font-size: 20px; font-variant-numeric: tabular-nums; }
+.ap-count b { color: var(--st-ink); font-size: 40px; line-height: 1; }
+.ap-loads { width: 100%; max-height: 32vh; overflow-y: auto; text-align: start; }
+.ap-note, .ic-note { display: flex; align-items: flex-start; gap: 6px; color: var(--md-on-surface-variant); font-size: 13.5px; text-align: start; overflow-wrap: anywhere; }
+.ap-note .msr, .ic-note .msr { flex: none; font-size: 18px; }
+.ap-actions { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 6px; }
+.ap-actions .btn { width: 100%; min-height: 48px; justify-content: center; }
+.ap-actions .approve-btn { min-height: 56px; font-size: 18px; }
+.ic-approve { padding: 0 12px 12px; }
+.ic-approve .btn { width: 100%; min-height: 48px; justify-content: center; }
+.it-by { color: var(--st-ink); }
+@keyframes ap-pop { from { transform: scale(.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ap-icon { animation: none; } }
+
+/* the same states in the table of the Tally Report */
+.tally td.total .tot-ok { color: var(--st); }
+.tally td.total .tot-ok .msr { font-size: 18px; }
+.tot-approve { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-inline-start: 4px; padding: 0; border: 0; border-radius: 50%; background: var(--go); color: #fff; cursor: pointer; }
+.tot-approve .msr { font-size: 18px; }
+.tally td.cnt input:focus { box-shadow: inset 0 0 0 2px var(--md-primary); }
+.tally td.cnt.off { background: var(--md-surface-container-low); }
+.tally tr.lane td { border-top-style: dashed; }
+.tally td.note input { padding-inline: 8px; text-align: start; text-overflow: ellipsis; }
+@media (max-width: 640px) { .tot-approve { width: 40px; height: 40px; } }

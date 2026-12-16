@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {countItem, countRest} from '../actions';
+import {countItem, countRest, requestApproval} from '../actions';
 import {api, SHEETS} from '../lib/api';
 import {lineTotal} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf, type ItemState} from '../lib/sheet';
@@ -20,7 +20,7 @@ export function SheetView() {
     const readonly = useReadonly(), t = useT();
     const items = sheet.items.map(item => {
         const actual = lineTotal(lines[item.lineNo - 1]);
-        return {item, actual, state: stateOf(actual, item.declared)};
+        return {item, actual, state: stateOf(actual, item.declared, lines[item.lineNo - 1].approved)};
     });
     const sum = (f: (i: typeof items[number]) => number) => items.reduce((a, i) => a + f(i), 0);
     const declared = sum(i => i.item.declared), counted = sum(i => i.actual), left = sum(i => Math.max(0, i.item.declared - i.actual));
@@ -38,7 +38,7 @@ export function SheetView() {
                 <Facts sheet={sheet}/>
                 <Originals sheetId={sheet.id}/>
             </div>
-            <div className="ring" style={{'--p': share} as React.CSSProperties} data-state={amount('over') ? 'over' : left === 0 ? 'done' : counted ? 'started' : 'none'}>
+            <div className="ring" style={{'--p': share} as React.CSSProperties} data-state={amount('over') ? 'over' : amount('done') === items.length ? 'done' : counted ? 'started' : 'none'}>
                 <b dir="ltr">{left ? Math.min(share, 99) : share}%</b><small>{t('counted')}</small></div>
         </header>
         <section className="cont-photos">
@@ -52,7 +52,7 @@ export function SheetView() {
         </div>}
         <div className="state-filters">
             {([['all', items.length, 'all', 'apps'], ...(Object.keys(ITEM_STATES) as ItemState[]).map(k => [k, amount(k), ...ITEM_STATES[k]])] as ['all' | ItemState, number, string, string][])
-                .filter(([k, n]) => k !== 'over' || n)
+                .filter(([k, n]) => k !== 'over' && k !== 'waiting' || n)
                 .map(([k, n, label, icon]) => <button key={k} type="button" data-filter={k} aria-pressed={filter === k} onClick={() => set({filter: k})}><Icon name={icon}/>{t(label)}<b>{n}</b></button>)}
         </div>
         <div className="item-cards">
@@ -68,7 +68,7 @@ export function SheetView() {
 }
 
 function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: number; state: ItemState; readonly: boolean}) {
-    const shots = useApp(s => s.photos.filter(p => p.lineNo === item.lineNo).length);
+    const shots = useApp(s => s.photos.filter(p => p.lineNo === item.lineNo).length), note = useApp(s => s.form.lines[item.lineNo - 1].note);
     const t = useT(), flash = useFlash<HTMLElement>(actual), [label, icon] = ITEM_STATES[state], name = goodsName(item);
     return <article className="item-card" data-line={item.lineNo} data-state={state}>
         <button type="button" className="ic-main" onClick={() => set({dialog: 'item', openLine: item.lineNo})}>
@@ -83,6 +83,7 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
             </span>
             <span className="bar"><i style={{width: `${percent(actual, item.declared)}%`}}/></span>
             <Loads line={item.lineNo} last={4}/>
+            {note && <span className="ic-note" dir="auto"><Icon name="sticky_note_2"/>{note}</span>}
             <span className="ic-meta">
                 <span><Icon name="weight"/>{num(item.weightKg)} kg</span><span><Icon name="deployed_code"/>{num(item.volumeM3, 2)} m³</span>
                 {shots > 0 && <span className="ic-photos"><Icon name="photo_camera"/><b>{shots}</b></span>}
@@ -92,6 +93,8 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
             <button type="button" className="q-one" title={t('countOne')} aria-label={`${t('countOne')}: ${name}`} onClick={() => countItem(item.lineNo, 1)}><Icon name="add"/>1</button>
             <button type="button" className="q-all" aria-label={`${t('countRest')}: ${name}`} onClick={() => countRest(item.lineNo)}><Icon name="done_all"/><span>{t('countRest')}</span></button>
         </div>}
+        {!readonly && state === 'waiting' && <div className="ic-approve"><button type="button" className="btn approve-btn" aria-label={`${t('approveItem')}: ${name}`} onClick={() => requestApproval(item.lineNo)}>
+            <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
     </article>;
 }
 

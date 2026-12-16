@@ -180,10 +180,11 @@ table.tally { border-collapse: collapse; width: 100%; min-width: 900px; }
 .tally .c-no { width: 52px; }
 .tally td.no { text-align: center; color: var(--md-on-surface-variant); background: var(--md-surface-container-low); }
 .tally .c-type { width: 120px; }
-.tally .c-marks { min-width: 220px; }
+.tally .c-marks { min-width: 170px; }
+.tally .c-note { min-width: 170px; }
 .tally .c-cnt { width: 44px; }
 .tally .c-tot { width: 60px; }
-.tally .c-pallets { width: 100px; }
+.tally .c-pallets { width: 84px; }
 .tally .c-act { width: 44px; }
 .tally td.total, .tally td.sum { text-align: center; font-weight: 700; background: var(--md-surface-container-low); }
 .tally .sum-label { text-align: end; padding: 0 12px; font-weight: 700; }
@@ -415,7 +416,7 @@ body { background: var(--md-surface); -webkit-font-smoothing: antialiased; }
 table.tally { border-style: hidden; }
 .tally th { background: var(--tally-head); color: var(--tally-head-ink); font-weight: 700; font-size: 12.5px; padding: 8px 4px; border-color: var(--tally-head-border); }
 .tally td { border-color: var(--tally-cell-border); }
-.tally tbody tr:nth-child(even) td:not(.no):not(.total):not(.add) { background: var(--tally-row-alt); }
+.tally tbody:not([id=linesBody]) tr:nth-child(even) td:not(.no):not(.total):not(.add), .tally tbody tr.alt td:not(.no):not(.total):not(.add) { background: var(--tally-row-alt); }
 .tally tbody tr:hover td { background: var(--hover-tint); }
 .tally tr.filled td.no { background: var(--md-primary-container); }
 .tally tfoot td { background: var(--md-primary-container) !important; color: var(--md-on-primary-container); font-size: 15px; height: 42px; }
@@ -544,6 +545,7 @@ table.tally { border-style: hidden; }
     background: rgba(4,30,73,.1); color: inherit; padding: 0; }
 .chip-x:hover { background: rgba(4,30,73,.22); }
 .chip-x .msr { font-size: 15px; }
+.chip-x.chip-add { background: var(--st-done-bg); color: var(--st-done-ink); }
 form.readonly .chip-x, form.readonly .people-input { display: none; }
 form.readonly .field.people { cursor: default; }
 .people-menu { position: absolute; z-index: 25; top: calc(100% + 4px); inset-inline: 0; max-height: 300px; overflow-y: auto;
@@ -552,7 +554,8 @@ form.readonly .field.people { cursor: default; }
 .people-menu li .msr { color: var(--md-primary); width: 24px; }
 .people-menu li.hl, .people-menu li:hover { background: var(--tally-head); }
 .people-menu li.other .msr { color: var(--md-on-surface-variant); }
-.people-menu li.free { font-weight: 500; }
+.people-menu li.free, .people-menu li.employ { font-weight: 500; }
+.people-menu li.employ .msr { color: var(--st-done-ink); }
 .people-menu li.manage { border-top: 1px solid var(--md-outline-variant); color: var(--md-primary); font-weight: 500; }
 .pm-text { display: flex; flex-direction: column; min-width: 0; }
 .pm-sub { font-size: 11.5px; color: var(--md-on-surface-variant); }
@@ -817,6 +820,8 @@ body:not(.signed-out) .site-footer.login { display: none; }
     #linesBody td.add   { order: 8; }
     #linesBody td.add .add-load { width: 100%; height: 44px; border-radius: 12px; }
     #linesBody td.add .add-load .msr { font-size: 24px; }
+    #linesBody td.note { order: 9; grid-column: 1 / -1; }
+    #linesBody td.note input { text-align: start; }
     #linesBody td.total { order: 7; grid-column: span 4; min-height: 44px; box-sizing: border-box; gap: 8px; display: flex; justify-content: space-between; align-items: center;
         padding: 8px 12px; border-radius: 12px; background: #f1f5fd !important; font-size: 18px; font-weight: 800;
         color: var(--md-primary); }
@@ -826,7 +831,7 @@ body:not(.signed-out) .site-footer.login { display: none; }
     #linesTable tfoot td { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
         height: auto; padding: 10px 8px; border: 0; border-radius: 16px; background: var(--md-primary-container);
         color: var(--md-on-primary-container); font-size: 22px; font-weight: 800; }
-    #linesTable tfoot td.sum-label { display: none; }
+    #linesTable tfoot td.sum-label, #linesTable tfoot td.no-sum { display: none; }
     #linesTable tfoot td[data-label]::before { content: attr(data-label); font-size: 12px; font-weight: 600; }
 
     /* ---- remarks: one card per remark ---- */

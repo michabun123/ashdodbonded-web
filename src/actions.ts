@@ -1,9 +1,10 @@
 /* What the app does: every screen calls these functions, all data lives in store.ts. */
+import {flushSync} from 'react-dom';
 import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
-import {addLoad, lineTotal, patchLine, setDamage, toBody, toForm, type Form} from './lib/form';
-import {keepPallets, removeOneLoad} from './lib/packing';
+import {addLoad, freeColumn, lineTotal, patchLine, setCount, setDamage, toBody, toForm, touchLine, type Form} from './lib/form';
+import {keepPallets, removeOneLoad, standsAlone} from './lib/packing';
 import {goodsName, liveProgress} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
@@ -95,6 +96,15 @@ export async function loadDirectory() {
         set({directory: {roles, employees}});
     } catch { /* offline: the saved copy */ }
 }
+/** A name typed into a people field becomes an employee with the role of that field, without a visit to Settings. */
+export async function addEmployee(fullName: string, reportField: string, role: string) {
+    try {
+        const saved = await api<Employee>('/api/v1/employees/from-report', 'POST', {fullName, reportField});
+        set(s => ({directory: {...s.directory, employees: [...s.directory.employees.filter(e => e.id !== saved.id), saved]}}));
+        snack(tr('employeeAdded', saved.fullName, role), false, undefined, true);
+        await loadDirectory();
+    } catch (e) { fail(e); }
+}
 export async function loadContacts() {
     try {
         const contacts = await api<MailContact[]>('/api/v1/mail-contacts');
@@ -122,7 +132,7 @@ export const editForm = (change: (f: Form) => Form) => { if (!isClosed()) set(s 
 export function fillForm(report: Report | null, content: Partial<ReportBody> | null = report as Partial<ReportBody> | null) {
     const before = get().current?.id;
     set(s => ({
-        current: report, localId: null, invalid: [], form: toForm(content, s.settings, s.me?.fullName),
+        current: report, localId: null, invalid: [], approving: [], form: toForm(content, s.settings, s.me?.fullName),
         ...(report && report.id === before ? {} : {photos: [], filter: 'all' as const, saveState: null}),
         view: report?.sheet ? s.view : 'report'
     }));
@@ -175,7 +185,8 @@ export async function closeTally() {
     const counted = items.map(i => lineTotal(form.lines[i.lineNo - 1]));
     const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
     const differs = items.some((i, n) => counted[n] !== i.declared);
-    if (!confirm(differs ? tr('closeMismatch', sum(counted), sum(items.map(i => i.declared))) : tr('confirmClose'))) return;
+    const waiting = liveProgress(items, form).waiting.length;
+    if (!confirm(differs ? tr('closeMismatch', sum(counted), sum(items.map(i => i.declared))) : waiting ? tr('closeWaiting', waiting) : tr('confirmClose'))) return;
     try {
         await api(`${REPORTS}/${current.id}`, 'PUT', toBody(get().form));
         fillForm(await api<Report>(`${REPORTS}/${current.id}/close`, 'POST'));
@@ -228,7 +239,7 @@ export function countItem(line: number, qty: number) {
     if (!counted) return snack(tr('tooManyLoads'), true);
     set({form: keepPallets(form, counted.form, line)});
     queueSave();
-    announceDone(form);
+    askApproval(form);
     if (navigator.userActivation?.isActive) navigator.vibrate?.(15);
     const report = current!.id;
     snack(tr('countedN', line, qty), false, {label: tr('undo'), run: () => {
@@ -245,7 +256,7 @@ function editItem(change: (f: Form) => Form) {
     const before = get().form;
     editForm(change);
     queueSave();
-    announceDone(before);
+    askApproval(before);
 }
 /** A change of one line in the table of the Tally Report. With a Sheet Tally behind it the item follows and it is saved by itself. */
 export function editLine(line: number, change: (f: Form) => Form, palletsByHand = false) {
@@ -256,31 +267,73 @@ export function editLine(line: number, change: (f: Form) => Form, palletsByHand 
 export function countInReport(line: number) {
     set({dialog: null, view: 'report'});
     setTimeout(() => {
-        const row = document.querySelector(`#linesBody [data-line="${line}"]`);
-        row?.scrollIntoView({block: 'center'});
-        row?.querySelector<HTMLButtonElement>('.add-load')?.click();
+        document.querySelector(`#linesBody [data-line="${line}"]`)?.scrollIntoView({block: 'center'});
+        openCell(line);
     });
+}
+
+/**
+ * "+" on a line of the report. A pallet, cage or cradle is one package, so it is counted at once. What lies on a pallet has
+ * to be counted by a person: the next cell opens, blinks and says what to type; no number is ever invented.
+ */
+export function addLoadInReport(line: number) {
+    if (isClosed()) return;
+    const {form, settings} = get(), column = freeColumn(form, line);
+    if (column >= 0 && standsAlone(form.lines[line - 1].packageType)) {
+        flushSync(() => editLine(line, f => touchLine(setCount(f, line, column, '1', settings), line, settings)));
+        showCell(line, column);
+    } else openCell(line);
+}
+function openCell(line: number) {
+    const {form, settings} = get(), column = freeColumn(form, line);
+    if (isClosed()) return;
+    if (column < 0) return snack(tr('tooManyLoads'), true);
+    flushSync(() => editForm(f => touchLine(f, line, settings)));
+    showCell(line, column);
+    snack(tr('typeLoad', line, column + 1));
+}
+function showCell(line: number, column: number) {
+    const cell = document.querySelector<HTMLInputElement>(`#linesBody [data-line="${line}"] [data-c="${column}"]`);
+    if (!cell) return;
+    cell.scrollIntoView({block: 'nearest', inline: 'center'});
+    cell.focus();
+    cell.select();
+    cell.classList.remove('flash');
+    void cell.offsetWidth;                                        // restart the animation
+    cell.classList.add('flash');
 }
 
 let doneTimer: ReturnType<typeof setTimeout>;
 let countedBefore: {id: number; form: Form} | null = null;
-/** Says that an item, or the whole container, is complete. Waits for a pause: "3" may be the beginning of "32". */
-function announceDone(before: Form) {
+/** Asks to approve an item as soon as its count is complete. Waits for a pause: "3" may be the beginning of "32". */
+function askApproval(before: Form) {
     const {current} = get();
     if (!current?.sheet || isClosed()) return;
     if (countedBefore?.id !== current.id) countedBefore = {id: current.id, form: before};
     clearTimeout(doneTimer);
     doneTimer = setTimeout(() => {
-        const {current: now, form, snack: shown} = get(), from = countedBefore;
+        const {current: now, form} = get(), from = countedBefore;
         countedBefore = null;
         if (!from || !now?.sheet || now.id !== from.id) return;
-        const items = now.sheet.items, was = liveProgress(items, from.form), is = liveProgress(items, form);
-        const fresh = items.filter(i => is.done.includes(i.lineNo) && !was.done.includes(i.lineNo));
-        if (!fresh.length) return;
-        if (is.completedItems === is.items) snack(tr('allDone'), false, {label: tr('toReport'), run: () => set({snack: null, dialog: null, view: 'report'})}, true);
-        else snack(tr('itemDone', fresh.map(goodsName).join(', ')), false, shown?.action, true);      // "undo" of the last tap stays
+        const items = now.sheet.items, was = liveProgress(items, from.form).waiting;
+        requestApproval(...liveProgress(items, form).waiting.filter(line => !was.includes(line)));
     }, 900);
 }
+/** Puts items in the queue of the approval popup. */
+export const requestApproval = (...lines: number[]) => set(s => ({approving: [...new Set([...s.approving, ...lines])]}));
+/** "Not yet", or the answer was given: the popup goes on to the next complete item. */
+export const leaveApproval = (line: number) => set(s => ({approving: s.approving.filter(l => l !== line)}));
+/** The employee confirms that the item is complete: it turns green. The server records who did it. */
+export function approveItem(line: number) {
+    leaveApproval(line);
+    const {current, form} = get(), items = current?.sheet?.items ?? [], item = itemAt(line);
+    if (!item || isClosed() || !liveProgress(items, form).waiting.includes(line)) return;
+    editItem(f => patchLine(f, line, {approved: true}));
+    const is = liveProgress(items, get().form);
+    if (is.completedItems === is.items) snack(tr('allDone'), false, {label: tr('toReport'), run: () => set({snack: null, dialog: null, view: 'report'})}, true);
+    else snack(tr('itemDone', goodsName(item)), false, undefined, true);
+}
+export const setItemNote = (line: number, note: string) => editItem(f => patchLine(f, line, {note}));
 export const removeLoad = (line: number, column: number) => editItem(f => removeOneLoad(f, line, column, get().settings));
 export const setItemType = (line: number, packageType: string) => editItem(f => keepPallets(f, patchLine(f, line, {packageType}), line));
 export const setItemDamage = (line: number, text: string) => editItem(f => setDamage(f, line, text));

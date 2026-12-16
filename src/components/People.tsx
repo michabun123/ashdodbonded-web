@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {editForm, openAdmin, snack} from '../actions';
+import {addEmployee, editForm, openAdmin, snack} from '../actions';
 import type {TextField} from '../lib/form';
 import {tr, useApp, useReadonly, useT} from '../store';
 import type {Directory, Employee} from '../types';
@@ -22,7 +22,8 @@ function iconOf(d: Directory, name: string, field: string) {
 
 /**
  * Names as chips. Typing suggests employees of this role, then all others; any free text can be added. Stored as plain
- * text ("Avi, Moshe"), so a report never changes when an employee is renamed later.
+ * text ("Avi, Moshe"), so a report never changes when an employee is renamed later. A name that is not an employee yet can
+ * be added to the role of this field from the list, or later from its chip.
  */
 export function People({name, role, icon, single}: {name: TextField; role: string; icon: string; single?: boolean}) {
     const value = useApp(s => s.form.text[name]), directory = useApp(s => s.directory), admin = useApp(s => s.me?.role === 'ADMIN');
@@ -30,6 +31,9 @@ export function People({name, role, icon, single}: {name: TextField; role: strin
     const [typed, setTyped] = useState(''), [focused, setFocused] = useState(false), [closed, setClosed] = useState(false), [at, setAt] = useState(0);
     const input = useRef<HTMLInputElement>(null), menu = useRef<HTMLUListElement>(null);
     const names = split(value), query = typed.trim();
+    const fieldRole = directory.roles.find(r => r.active && r.reportField === role)?.name;
+    const known = (n: string) => directory.employees.some(e => same(e.fullName, n));
+    const employ = (n: string) => { if (fieldRole) void addEmployee(n, role, fieldRole); };
 
     const store = (list: string[]) => {
         const unique = list.filter((n, i) => list.findIndex(x => same(x, n)) === i);
@@ -37,8 +41,9 @@ export function People({name, role, icon, single}: {name: TextField; role: strin
         if (text.length > (single ? 200 : 500)) return snack(tr('tooManyNames'), true);
         editForm(f => ({...f, text: {...f.text, [name]: text}}));
     };
+    const clean = (raw: string) => raw.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
     const add = (raw: string) => {
-        const person = raw.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+        const person = clean(raw);
         setTyped('');
         setAt(0);
         if (person) store([...names, person]);
@@ -47,7 +52,9 @@ export function People({name, role, icon, single}: {name: TextField; role: strin
     const {matching, others} = candidates(directory, role), lower = query.toLocaleLowerCase();
     const fits = (e: Employee) => !names.some(n => same(n, e.fullName)) && (!lower || e.fullName.toLocaleLowerCase().includes(lower));
     const options: {icon: string; text: string; sub?: string; cls: string; pick: () => void}[] = [
-        ...(query && !directory.employees.some(e => same(e.fullName, query)) ? [{icon: 'person_add', text: t('addFree', query), cls: 'free', pick: () => add(query)}] : []),
+        ...(query && !known(query) ? [{icon: 'edit', text: t('addFree', query), sub: t('addFreeHint'), cls: 'free', pick: () => add(query)}] : []),
+        ...(query && !known(query) && fieldRole ? [{icon: 'person_add', text: t('employName', query), sub: t('employHint', fieldRole), cls: 'employ',
+            pick: () => { add(query); employ(clean(query)); }}] : []),
         ...[...matching.filter(fits), ...(query ? others.filter(fits) : [])].slice(0, 40).map(e => ({icon: iconOf(directory, e.fullName, role), text: e.fullName,
             sub: rolesOf(directory, e).map(r => r.name).join(' · '), cls: matching.includes(e) ? '' : 'other', pick: () => add(e.fullName)})),
         ...(admin ? [{icon: 'manage_accounts', text: t('manageEmployees'), cls: 'manage', pick: () => { input.current?.blur(); void openAdmin('employees'); }}] : [])];
@@ -60,6 +67,8 @@ export function People({name, role, icon, single}: {name: TextField; role: strin
         <Icon name={icon} className="people-ic"/>
         <div className="people-box">
             <div className="people-chips">{names.map(n => <span key={n} className="person-chip"><Icon name={iconOf(directory, n, role)}/><span className="nm">{n}</span>
+                {fieldRole && !known(n) && <button type="button" className="chip-x chip-add" title={`${t('employName', n)} · ${t('employHint', fieldRole)}`}
+                    aria-label={`${t('employName', n)} · ${t('employHint', fieldRole)}`} onClick={() => employ(n)}><Icon name="person_add"/></button>}
                 <button type="button" className="chip-x" title={t('removePerson', n)} aria-label={t('removePerson', n)} onClick={() => { store(names.filter(x => x !== n)); input.current?.focus(); }}><Icon name="close"/></button></span>)}</div>
             <input ref={input} className="people-input" autoComplete="off" enterKeyHint="done" placeholder={t('typeName')} aria-label={t(name)} disabled={readonly} value={typed}
                    onFocus={() => { setFocused(true); setClosed(false); }}

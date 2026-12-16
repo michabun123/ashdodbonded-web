@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {closeDialog, countInReport, setItemDamage, setItemType, stepItem} from '../actions';
+import {closeDialog, countInReport, requestApproval, setItemDamage, setItemNote, setItemType, stepItem} from '../actions';
 import {lineTotal, loads, palletsOf} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf} from '../lib/sheet';
 import {useApp, useReadonly, useT} from '../store';
@@ -14,14 +14,16 @@ export function ItemDialog() {
     const types = useApp(s => s.settings.packageTypes), lang = useApp(s => s.lang);
     const saved = useApp(s => s.form.remarks.find(r => Number(r.lineNo) === s.openLine)?.damage ?? '');
     const readonly = useReadonly(), t = useT();
-    const [damage, setDamage] = useState(saved);
-    useEffect(() => { setDamage(saved); }, [no]);                       // another item was opened
+    const approval = useApp(s => s.current?.lines?.find(l => l.lineNo === s.openLine));
+    const [damage, setDamage] = useState(saved), [note, setNote] = useState(line.note);
+    useEffect(() => { setDamage(saved); setNote(line.note); }, [no]);                       // another item was opened
     const item = items.find(i => i.lineNo === no);
     if (!item) return null;
 
-    const count = loads(line).length, actual = lineTotal(line), state = stateOf(actual, item.declared), left = item.declared - actual, [label, icon] = ITEM_STATES[state];
+    const count = loads(line).length, actual = lineTotal(line), state = stateOf(actual, item.declared, line.approved), left = item.declared - actual, [label, icon] = ITEM_STATES[state];
     const keepDamage = () => { if (damage.trim() !== saved) setItemDamage(no, damage.trim()); };
-    const leave = (then: () => void) => { keepDamage(); then(); };
+    const keepNote = () => { if (note.trim() !== line.note) setItemNote(no, note.trim()); };
+    const leave = (then: () => void) => { keepDamage(); keepNote(); then(); };
     const facts = ([['consignee', item.consignee], ['forwarder', item.forwarder], ['marks', item.marks], ['weightKg', item.weightKg != null && num(item.weightKg)],
         ['volumeM3', item.volumeM3 != null && num(item.volumeM3, 2)], ['packageCode', item.packageCode], ['cages', item.cages], ['palletsOnly', item.pallets],
         ['location', item.location], ['locationNotes', item.locationNotes]] as const).filter(([, v]) => v || v === 0);
@@ -37,8 +39,12 @@ export function ItemDialog() {
             <div className="it-progress">
                 <div className="it-count" dir="ltr"><b>{num(actual)}</b><span>/ {num(item.declared)}</span></div>
                 <div className="it-state"><Icon name={icon}/>{t(label)}{left > 0 ? ` · ${t('remaining')} ${num(left)}` : left < 0 ? ` · +${num(-left)}` : ''}</div>
+                {state === 'done' && approval?.approvedBy && approval.approvedAt && <small className="it-by">{t('approvedBy', approval.approvedBy,
+                    new Date(approval.approvedAt).toLocaleString(lang === 'he' ? 'he-IL' : lang, {dateStyle: 'short', timeStyle: 'short'}))}</small>}
                 <div className="bar"><i style={{width: `${percent(actual, item.declared)}%`}}/></div>
             </div>
+            {!readonly && state === 'waiting' && <div className="it-add"><button type="button" className="btn approve-btn" onClick={() => leave(() => requestApproval(no))}>
+                <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
             <h3><Icon name="forklift"/><span>{t('loadsTitle')}</span><span className="spacer"/>{count > 0 && <small>{t('palletsNow', palletsOf(line))}</small>}</h3>
             {count ? <Loads line={no}/> : <span className="hint">{t('noLoads')}</span>}
             {!readonly && <div className="it-add"><button type="button" className="btn filled" onClick={() => leave(() => countInReport(no))}><Icon name="assignment"/> <span>{t('countInReport')}</span></button></div>}
@@ -46,6 +52,10 @@ export function ItemDialog() {
             <h3><Icon name="package_2"/><span>{t('whichPackage')}</span></h3>
             <div className="type-chips">{types.map(p => <button key={p.code} type="button" aria-pressed={p.code === line.packageType} disabled={readonly} onClick={() => setItemType(no, p.code)}>
                 <Icon name={p.icon ?? 'package_2'}/>{typeName(p, lang) || p.code}</button>)}</div></>}
+            <h3><Icon name="sticky_note_2"/><span>{t('notes')}</span></h3>
+            <div className="it-damage">
+                <input maxLength={500} dir="auto" data-f="note" aria-label={t('notes')} disabled={readonly} value={note} onChange={e => setNote(e.target.value)} onBlur={keepNote}/>
+            </div>
             <h3><Icon name="report_problem"/><span>{t('damageHere')}</span></h3>
             <div className="it-damage">
                 <input maxLength={500} dir="auto" aria-label={t('damageHere')} disabled={readonly} value={damage} onChange={e => setDamage(e.target.value)} onBlur={keepDamage}/>

@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v25)
+index.html              page; %BUILD% becomes the release number (v26)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -29,7 +29,7 @@ src/
   actions.ts            everything the app does: sign-in, open, save, count, load, share, offline
   types.ts              data exchanged with the server
   lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, outsideClick.ts, packing.ts
-  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
+  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, ApproveDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
                         Photos, Mail, Calc, Guide, Admin, Login, ScrollArrows, ui (shared parts)
   i18n/                 he.json, en.json, ru.json — the same keys in all three
   styles/               material.css, sheet.css, app.css
@@ -56,8 +56,8 @@ src/
 | State | Colour | When |
 |---|---|---|
 | Not started | red | nothing counted |
-| In progress | yellow | something counted, or a report without a sheet |
-| Completed | green, check mark | every item complete, report still open |
+| In progress | yellow | something counted, an item waits for approval, or a report without a sheet |
+| Completed | green, check mark | every item complete and approved, report still open |
 | Closed | green, lock | report closed |
 
 The open container is computed on the device (`liveProgress`), so colour, words and numbers change with every count; the other
@@ -82,10 +82,23 @@ changes or removes its row.
   which opens the line with the next free cell.
 - The count is compared with the declared number as it is. 66 cartons against 4 declared packages is "Too many".
 - The pallet number follows the loads: one per load, or the count itself on a PAL line. A number typed by hand stays.
-- **Notification:** 0.9 s after the last change `announceDone` says which item is complete, or that the whole container is.
-  The pause is needed because "3" may be the beginning of "32".
+- **Approval:** 0.9 s after the last change `askApproval` opens `ApproveDialog` for every item that has just become complete; several
+  wait in `store.approving`. The pause is needed because "3" may be the beginning of "32", and no button has the focus, so an
+  Enter typed after the number approves nothing. "Approve" turns the item green, "Not yet" leaves it at *waiting for approval*.
+  Any other count of the line removes the approval (`setCount`).
+- **"+"** (`addLoadInReport`) counts 1 for types that stand by themselves (PAL, CAGE, CRADLE). For the rest it opens the next
+  free cell, makes it blink and says what to type.
+- **Rows of ten:** every line has its own `counts`, always whole rows of `Form.lane` (10) cells. `inLanes` adds a row when no cell is
+  free and removes empty ones. The table draws a further `<tr>` and spans the other cells over it; on a phone
+  (`PHONE` in `store.ts`) the line stays one card with more cells.
+- **Notes:** `Line.note`, edited in the last column of the table and in the item window, shown on the card.
 - Reports of v24 may have parts such as `3 PAL × 20 CTN (60 CTN)` in the quantity remark. They are still read, so those loads
   keep their type; new ones are not written. New package types are added in Admin.
+
+### A new employee from the report
+
+`People` offers two ways to take a name that is not in the directory: for this report only (Enter), or as an employee with the role
+of that field (`addEmployee` → `POST /api/v1/employees/from-report`). A name taken as free text keeps a green person button for doing it later.
 
 ### Photos, removing and duplicates
 
@@ -117,7 +130,8 @@ Full reference with examples: [`ashdod-bonded/README.md`](../ashdod-bonded/READM
 | `GET /api/v1/sheets/samples/{1,2}` | the two sample pages |
 | `POST /api/v1/sheets/readings` → `GET …/{id}` | read files; asked again every 1.2 s until `DONE` or `FAILED` |
 | `POST /api/v1/sheets` | create both documents |
-| `PUT /api/v1/tally-reports/{id}` | save counts |
+| `PUT /api/v1/tally-reports/{id}` | save counts, notes and approvals |
+| `POST /api/v1/employees/from-report` | `{"fullName":"Igor Levin","reportField":"FORKLIFT_OPERATORS"}` → 201, the employee |
 
 ```
 POST /api/v1/sheets/readings      multipart: file (one or more), sha256 (one per file)
@@ -153,7 +167,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`25.0.0` → `26.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`26.0.0` → `27.0.0`), build, and commit the result in both projects.
 
 ## Docker
 

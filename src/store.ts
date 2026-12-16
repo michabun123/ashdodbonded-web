@@ -18,6 +18,7 @@ export interface State {
     view: 'sheet' | 'report'; filter: 'all' | ItemState; saveState: SaveState | null;
     dialog: Dialog | null; adminTab: AdminTab; openLine: number; viewing: Photo | null;
     drawer: boolean; snack: Snack | null;
+    approving: number[];                                          // complete items the popup asks about, one after the other
 }
 
 /** Saved settings of older versions had plain type codes. */
@@ -28,12 +29,14 @@ const settings = normaliseSettings(readJson<Settings>('sclad.settings', {package
 const savedLang = (() => { try { return localStorage.getItem('sclad.lang'); } catch { return null; } })();
 export const NARROW = window.matchMedia('(max-width: 1099px)');
 
+export const PHONE = window.matchMedia('(max-width: 640px)');          // the lines of the report are cards
+
 export const useApp = create<State>(() => ({
     ready: false, me: null, loginError: '', lang: isLang(savedLang) ? savedLang : 'he', online: navigator.onLine,
     settings, directory: readJson('sclad.directory', {roles: [], employees: []}), contacts: readJson('sclad.mailContacts', []),
     form: toForm(null, settings), current: null, localId: null, invalid: [], photos: [],
     reports: [], query: '', outbox: [], view: 'report', filter: 'all', saveState: null,
-    dialog: null, adminTab: 'employees', openLine: 1, viewing: null, drawer: !NARROW.matches, snack: null
+    dialog: null, adminTab: 'employees', openLine: 1, viewing: null, drawer: !NARROW.matches, snack: null, approving: []
 }));
 
 export const get = useApp.getState;

@@ -20,7 +20,7 @@ export interface Sheet {
 }
 export interface SheetDocument { id: number; fileName: string; contentType: string }
 
-export interface LineData { lineNo: number; packageType: string | null; marks: string | null; counts: (number | null)[]; pallets: number | null }
+export interface LineData { lineNo: number; packageType: string | null; marks: string | null; counts: (number | null)[]; pallets: number | null; note?: string | null; approved?: boolean; approvedBy?: string | null; approvedAt?: string | null }
 export interface RemarkData { lineNo: number; damageRemark: string | null; quantityRemark: string | null }
 /** What the form sends; the server's answer has the same fields and more. */
 export interface ReportBody { direction: Direction; lines: LineData[]; remarks: RemarkData[]; [field: string]: unknown }

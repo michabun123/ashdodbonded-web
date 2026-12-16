@@ -26,10 +26,19 @@ describe('report form', () => {
         expect(totals(second.form)).toEqual({packages: 30, loads: 2, pallets: 2, lines: 1});
     });
 
-    it('opens more columns up to the maximum, then refuses', () => {
+    it('a full lane opens the next one for this line only, up to the maximum', () => {
         let form = toForm(null, settings);
-        for (let i = 0; i < 4; i++) form = addLoad(form, 1, 1, 'A', settings)!.form;
-        expect(form.cols).toBe(4);
+        const cells = (line: number) => form.lines[line - 1].counts.length;
+        form = addLoad(form, 1, 1, 'A', settings)!.form;
+        expect(cells(1)).toBe(2);
+        form = addLoad(form, 1, 1, 'A', settings)!.form;
+        expect([cells(1), cells(2)]).toEqual([4, 2]);
+        form = setCount(form, 1, 1, '', settings);
+        expect(cells(1)).toBe(2);                                  // the empty lane goes again
+        for (let i = 0; i < 3; i++) form = addLoad(form, 1, 1, 'A', settings)!.form;
+        expect(cells(1)).toBe(4);
+        expect(cells(2)).toBe(2);
+        expect(toForm(toBody(form), settings).lines[0].counts).toEqual(['1', '1', '1', '1']);
         expect(addLoad(form, 1, 1, 'A', settings)).toBeNull();
     });
 
@@ -40,6 +49,14 @@ describe('report form', () => {
         expect(out).toMatchObject({direction: 'EXPORT', containerNumber: 'MSCU1234566', weighed: false, sorted: null, startTime: '08:15', remarks: body.remarks});
         expect(out.lines[0]).toMatchObject({lineNo: 2, packageType: 'PAL', pallets: 9});
         expect(out.lines[0].counts.slice(0, 3)).toEqual([5, null, 7]);
+    });
+
+    it('keeps a note and an approval; another count needs another approval', () => {
+        const note = toForm({lines: [{lineNo: 3, packageType: null, marks: null, counts: [2], pallets: null, note: 'gate 4', approved: true}]}, settings);
+        expect(toBody(note).lines[0]).toMatchObject({lineNo: 3, note: 'gate 4', approved: true});
+        expect(toBody(setCount(note, 3, 0, '2', settings)).lines[0].approved).toBe(true);
+        expect(toBody(setCount(note, 3, 0, '1', settings)).lines[0].approved).toBe(false);
+        expect(toBody(setCount(note, 3, 0, '', settings)).lines).toMatchObject([{lineNo: 3, note: 'gate 4'}]);      // a note alone is kept
     });
 
     it('removing a load and clearing a damage remark leave nothing behind', () => {
@@ -57,7 +74,7 @@ describe('sheet', () => {
         expect(containerCheck('CSQU')).toBeNull();
     });
     it('knows the state of an item', () => {
-        expect([stateOf(0, 5), stateOf(2, 5), stateOf(5, 5), stateOf(6, 5)]).toEqual(['none', 'started', 'done', 'over']);
+        expect([stateOf(0, 5, false), stateOf(2, 5, false), stateOf(5, 5, false), stateOf(5, 5, true), stateOf(6, 5, true)]).toEqual(['none', 'started', 'waiting', 'done', 'over']);
         expect(percent(9, 5)).toBe(100);
     });
     it('draws a barcode only for text it can encode', () => {

@@ -14,11 +14,12 @@ export type TextField = typeof TEXT_FIELDS[number];
 export type YesNoField = typeof YES_NO[number];
 const NUMERIC = new Set<string>(['pageNumber', 'pageCount']);
 
-export interface Line { packageType: string; marks: string; counts: string[]; pallets: string; manualPallets: boolean }
+/** counts: whole lanes of Form.lane cells. approved: an employee confirmed that the item is complete. */
+export interface Line { packageType: string; marks: string; counts: string[]; pallets: string; manualPallets: boolean; note: string; approved: boolean }
 export interface Remark { key: number; lineNo: string; damage: string; quantity: string; keep: boolean }
 export interface Form {
     direction: 'IMPORT' | 'EXPORT'; text: Record<TextField, string>; yesNo: Record<YesNoField, '' | 'true' | 'false'>;
-    cols: number; lines: Line[]; remarks: Remark[];
+    lane: number; lines: Line[]; remarks: Remark[];
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -32,7 +33,7 @@ export const newRemark = (lineNo: number, data: Partial<RemarkData> = {}, keep =
 // ---------------------------------------------------------------- reading values
 export const loads = (l: Line) => l.counts.flatMap((v, column) => v === '' ? [] : [{column, qty: Number(v) || 0}]);
 export const lineTotal = (l: Line) => loads(l).reduce((s, c) => s + c.qty, 0);
-export const isFilled = (l: Line) => l.marks.trim() !== '' || l.counts.some(v => v !== '');
+export const isFilled = (l: Line) => l.marks.trim() !== '' || l.note.trim() !== '' || l.counts.some(v => v !== '');
 /** One pallet / cage per load, unless typed by hand. */
 export const palletsOf = (l: Line) => l.manualPallets ? l.pallets : String(loads(l).length || '');
 
@@ -51,9 +52,14 @@ export function formula(l: Line): string {
 }
 
 // ---------------------------------------------------------------- changes
-const blankLine = (cols: number): Line => ({packageType: '', marks: '', counts: Array(cols).fill(''), pallets: '', manualPallets: false});
-const withCols = (f: Form, cols: number): Form => cols <= f.cols ? f
-    : {...f, cols, lines: f.lines.map(l => ({...l, counts: [...l.counts, ...Array(cols - l.counts.length).fill('')]}))};
+const blankLine = (lane: number): Line => ({packageType: '', marks: '', counts: Array(lane).fill(''), pallets: '', manualPallets: false, note: '', approved: false});
+/** Every line has its own lanes: as many as its loads need, and one more as soon as no cell is free (up to the maximum). */
+function inLanes(counts: string[], lane: number, max: number): string[] {
+    const used = counts.findLastIndex(v => v !== '') + 1;
+    let size = Math.max(1, Math.ceil(used / lane)) * lane;
+    if (used === size && !counts.slice(0, used).includes('')) size += lane;
+    return Array.from({length: Math.min(size, Math.max(max, used))}, (_, i) => counts[i] ?? '');
+}
 export const patchLine = (f: Form, line: number, patch: Partial<Line>): Form =>
     ({...f, lines: f.lines.map((l, i) => i === line - 1 ? {...l, ...patch} : l)});
 const started = (f: Form): Form => f.text.startTime ? f : {...f, text: {...f.text, startTime: clock()}};
@@ -66,24 +72,21 @@ export function touchLine(f: Form, line: number, s: Settings, counting = true): 
 }
 
 export function setCount(f: Form, line: number, column: number, value: string, s: Settings): Form {
-    const g = patchLine(f, line, {counts: f.lines[line - 1].counts.map((v, i) => i === column ? value : v)});
-    // a full row opens one more column for everybody, up to the configured maximum
-    return value !== '' && column === g.cols - 1 && g.cols < s.maxColumns ? withCols(g, g.cols + 1) : g;
+    const l = f.lines[line - 1];
+    if (l.counts[column] === value) return f;
+    // another count needs another approval
+    return patchLine(f, line, {approved: false, counts: inLanes(l.counts.map((v, i) => i === column ? value : v), f.lane, s.maxColumns)});
 }
 
-/** The next free column of a line (opening one if needed); null when the line is full. */
-export function freeColumn(f: Form, line: number, s: Settings): {form: Form; column: number} | null {
-    const at = f.lines[line - 1].counts.indexOf('');
-    if (at >= 0) return {form: f, column: at};
-    return f.cols < s.maxColumns ? {form: withCols(f, f.cols + 1), column: f.cols} : null;
-}
+/** The next free cell of a line; -1 when the line is full. */
+export const freeColumn = (f: Form, line: number) => f.lines[line - 1].counts.indexOf('');
 
 /** One load counted on a Sheet Tally card: written into the report line exactly as if it was typed there. */
 export function addLoad(f: Form, line: number, qty: number, marks: string, s: Settings): {form: Form; column: number} | null {
-    const free = freeColumn(f, line, s);
-    if (!free) return null;
-    const g = free.form.lines[line - 1].marks ? free.form : patchLine(free.form, line, {marks});
-    return {form: started(setCount(g, line, free.column, String(qty), s)), column: free.column};
+    const column = freeColumn(f, line);
+    if (column < 0) return null;
+    const g = f.lines[line - 1].marks ? f : patchLine(f, line, {marks});
+    return {form: started(setCount(g, line, column, String(qty), s)), column};
 }
 
 export function setDamage(f: Form, line: number, damage: string): Form {
@@ -96,20 +99,21 @@ export function setDamage(f: Form, line: number, damage: string): Form {
 export function toForm(data: Partial<ReportBody> | null, s: Settings, storekeeper = ''): Form {
     const d = data ?? {direction: 'IMPORT', unloadingDate: today(), pageNumber: 1, pageCount: 1, storekeeperName: storekeeper};
     const given = (d.lines ?? []) as LineData[], remarks = (d.remarks ?? []) as RemarkData[];
-    const widest = Math.max(0, ...given.map(l => (l.counts ?? []).length));
-    const cols = Math.min(Math.max(s.minColumns, widest + 1), s.maxColumns);
+    const lane = s.minColumns;
     const lines = Array.from({length: ROWS}, (_, i) => {
-        const l = given.find(x => x.lineNo === i + 1), line = blankLine(cols);
+        const l = given.find(x => x.lineNo === i + 1), line = blankLine(lane);
         if (!l) return line;
         line.packageType = l.packageType ?? '';
         line.marks = l.marks ?? '';
-        line.counts = line.counts.map((_, c) => l.counts?.[c] == null ? '' : String(l.counts[c]));
+        line.counts = inLanes((l.counts ?? []).map(v => v == null ? '' : String(v)), lane, s.maxColumns);
+        line.note = l.note ?? '';
+        line.approved = l.approved === true;
         line.pallets = l.pallets == null ? '' : String(l.pallets);
         line.manualPallets = l.pallets != null && l.pallets !== loads(line).length;
         return line;
     });
     return {
-        direction: d.direction ?? 'IMPORT', cols, lines,
+        direction: d.direction ?? 'IMPORT', lane, lines,
         text: Object.fromEntries(TEXT_FIELDS.map(k => [k, d[k] == null ? '' : String(d[k]).slice(0, k.endsWith('Time') ? 5 : undefined)])) as Form['text'],
         yesNo: Object.fromEntries(YES_NO.map(k => [k, d[k] == null ? '' : String(d[k])])) as Form['yesNo'],
         remarks: [...remarks.map((r, i) => newRemark(i + 1, r)),
@@ -123,7 +127,8 @@ export function toBody(f: Form): ReportBody {
     YES_NO.forEach(k => { body[k] = f.yesNo[k] === '' ? null : f.yesNo[k] === 'true'; });
     body.lines = f.lines.flatMap((l, i) => isFilled(l) ? [{
         lineNo: i + 1, packageType: l.packageType || null, marks: l.marks || null,
-        counts: l.counts.map(v => v === '' ? null : Number(v)), pallets: palletsOf(l) === '' ? null : Number(palletsOf(l))
+        counts: l.counts.map(v => v === '' ? null : Number(v)), pallets: palletsOf(l) === '' ? null : Number(palletsOf(l)),
+        note: l.note.trim() || null, approved: l.approved
     }] : []);
     body.remarks = f.remarks.filter(r => r.damage || r.quantity)
         .map(r => ({lineNo: Number(r.lineNo) || 1, damageRemark: r.damage || null, quantityRemark: r.quantity || null}));
