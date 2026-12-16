@@ -1,3 +1,4 @@
+import {openDialog} from './actions';
 import {Admin} from './components/Admin';
 import {CalcDialog, useCalcTarget} from './components/Calc';
 import {Drawer} from './components/Drawer';
@@ -39,11 +40,21 @@ export function App() {
     </>;
 }
 
+/** First thing on the page when nothing is open: the menu is closed on a phone, so the way to load a sheet must be here. */
+function StartCard() {
+    const t = useT();
+    return <section className="start-card">
+        <span className="start-icon"><Icon name="document_scanner"/></span>
+        <div><h2>{t('startTitle')}</h2><p>{t('startText')}</p></div>
+        <button type="button" className="btn" onClick={() => openDialog('load')}><Icon name="post_add"/> <span>{t('loadSheet')}</span></button>
+    </section>;
+}
+
 /** The two documents of one container. */
 function Documents() {
-    const hasSheet = useApp(s => !!s.current?.sheet), view = useApp(s => s.view);
+    const hasSheet = useApp(s => !!s.current?.sheet), isNew = useApp(s => !s.current), view = useApp(s => s.view);
     const t = useT();
-    if (!hasSheet) return <ReportForm/>;
+    if (!hasSheet) return <>{isNew && <StartCard/>}<ReportForm/></>;
     return <>
         <nav className="doc-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={view === 'sheet'} onClick={() => set({view: 'sheet'})}><Icon name="dashboard"/><span>{t('sheetTally')}</span></button>

@@ -213,3 +213,17 @@
     .stepper input { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .bar i, .item-card, .ic-icon, .it-progress { transition: none; } }
+
+/* ---------- start card: load a sheet, shown while no report is open ---------- */
+.start-card { display: flex; align-items: center; gap: 18px; padding: 20px 24px; margin-bottom: 16px; border-radius: 24px; color: #fff; background: linear-gradient(125deg, #0b3b8c, #0b57d0 55%, #1a8fe3); }
+.start-card > div { flex: 1; min-width: 0; }
+.start-card h2 { margin: 0; font-size: 21px; color: inherit; }
+.start-card p { margin: 4px 0 0; font-size: 14px; opacity: .92; }
+.start-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 18px; background: rgb(255 255 255 / .18); }
+.start-icon .msr { font-size: 32px; }
+.start-card .btn { min-height: 52px; padding: 0 24px; background: #fff; color: #0b3b8c; font-size: 16px; font-weight: 600; }
+@media (max-width: 640px) {
+    .start-card { flex-wrap: wrap; gap: 14px; padding: 18px; border-radius: 20px; }
+    .start-card .btn { flex: 1 1 100%; justify-content: center; }
+}
+@media print { .start-card { display: none; } }

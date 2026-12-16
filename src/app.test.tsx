@@ -92,3 +92,10 @@ it('the header slides away on the way down and comes back on the way up; arrows 
     scroll(0);
     expect(screen.queryByRole('button', {name: 'Go to the top'})).toBeNull();
 });
+
+it('a new page offers loading a sheet without opening the menu', () => {
+    fireEvent.click(document.querySelector('.start-card button')!);
+    expect(get().dialog).toBe('load');
+    act(() => { set({dialog: null}); fillForm(report); });
+    expect(document.querySelector('.start-card')).toBeNull();
+});

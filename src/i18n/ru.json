@@ -326,5 +326,7 @@
   "sampleFiles": "2 файла-примера",
   "saveToDevice": "Сохранить файлы на устройство",
   "maxFiles": "Не более {0} файлов",
-  "stopReading": "Остановить"
+  "stopReading": "Остановить",
+  "startTitle": "Начните с Sheet Tally",
+  "startText": "Фото, PDF или Excel: программа прочитает файл и заполнит контейнер и грузы"
 }

@@ -326,5 +326,7 @@
   "sampleFiles": "2 sample files",
   "saveToDevice": "Save the files to this device",
   "maxFiles": "At most {0} files",
-  "stopReading": "Stop"
+  "stopReading": "Stop",
+  "startTitle": "Start from the Sheet Tally",
+  "startText": "Photo, PDF or Excel: the app reads it and fills in the container and the goods"
 }

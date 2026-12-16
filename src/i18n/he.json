@@ -326,5 +326,7 @@
   "sampleFiles": "2 קבצי דוגמה",
   "saveToDevice": "שמירת הקבצים במכשיר",
   "maxFiles": "עד {0} קבצים",
-  "stopReading": "עצירה"
+  "stopReading": "עצירה",
+  "startTitle": "מתחילים מגיליון הטאלי",
+  "startText": "צילום, PDF או Excel: המערכת קוראת וממלאת את פרטי המכולה והסחורה"
 }

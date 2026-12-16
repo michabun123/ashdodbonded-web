@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v19)
+index.html              page; %BUILD% becomes the release number (v20)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -49,6 +49,8 @@ src/
   keyboard users. **Up / down arrows** (`ScrollArrows`): only when the page is longer than the screen.
 
 ### Loading a Sheet Tally
+
+While no report is open, a blue card on top of the page (`StartCard` in `App.tsx`) opens this window; the same button is in the side menu.
 
 1. The two sample pages are already chosen, on every device: they come from the server. "Save the files to this device"
    puts them on the phone.
@@ -105,7 +107,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`19.0.0` → `20.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`20.0.0` → `21.0.0`), build, and commit the result in both projects.
 
 ## Docker
 
