@@ -395,6 +395,7 @@
   "stPartial": "Partially done",
   "labelsTitle": "Labels",
   "labelsSimulation": "Simulation: the labels are only shown here, no printer is connected yet.",
+  "labelsPallets": "How many pallets? One label each",
   "labelsMore": "and {0} more labels",
   "labelsPrint": "Print labels ({0})",
   "labelsAgain": "Labels printed ({0}) · again",

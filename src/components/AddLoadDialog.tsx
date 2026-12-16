@@ -18,7 +18,7 @@ export function AddLoadDialog() {
     const line = form.lines[no - 1], last = loads(line).at(-1)?.qty;
     const [type, setType] = useState(line.packageType), [typed, setTyped] = useState<string | null>(null);
     const input = useRef<HTMLInputElement>(null), t = useT();
-    const value = typed ?? (standsAlone(type) ? '1' : ''), qty = Number(value);          // null = not touched: follows the type
+    const value = typed ?? (standsAlone(type, form.sheet) ? '1' : ''), qty = Number(value);          // null = not touched: follows the type
     const missing = type === '' ? 'chooseType' : !Number.isInteger(qty) || qty <= 0 || qty > MAX ? 'enterQty' : null;
     const [asked, setAsked] = useState(false);                        // Add was pressed too early: say what is missing
     useEffect(() => { input.current?.focus(); input.current?.select(); }, [type]);

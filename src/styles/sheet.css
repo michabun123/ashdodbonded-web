@@ -383,6 +383,10 @@
 .ic-partial { padding-top: 10px; }
 .dialog.labels { width: min(760px, 96vw); max-height: 92dvh; background: var(--surface-1); color: var(--md-on-surface); }
 .dialog.labels[open] { display: flex; flex-direction: column; }
+.lb-pallets { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.lb-pallets .icon-btn { flex: none; background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.lb-pallets input { width: 76px; height: 48px; border: 2px solid var(--md-primary); border-radius: 12px; background: var(--surface-1); color: inherit; font: inherit; font-size: 22px; font-weight: 700; text-align: center; -moz-appearance: textfield; }
+.lb-pallets input::-webkit-inner-spin-button { display: none; }
 .label-sheet { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; padding: 12px; border-radius: 14px; background: var(--md-surface-container); }
 .ticket { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px dashed #8a8f98; border-radius: 8px; background: #fff; color: #111; content-visibility: auto; contain-intrinsic-size: auto 130px; }
 .ticket header { display: flex; justify-content: space-between; gap: 8px; }

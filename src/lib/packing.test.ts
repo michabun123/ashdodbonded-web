@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {LineData, RemarkData, Settings} from '../types';
 import {addLoad, loads, palletsOf, patchLine, setCount, toForm, type Form} from './form';
-import {keepLabels, keepPallets, labelsOf, loadLines, partsOf, removeOneLoad} from './packing';
+import {keepLabels, keepPallets, labelsOf, loadLines, partsOf, refreshPallets, removeOneLoad} from './packing';
 
 const settings = {packageTypes: [{code: 'CASE'}, {code: 'PAL'}, {code: 'CTN'}], minColumns: 10, maxColumns: 12} as unknown as Settings;
 const line = (packageType: string, counts: number[], pallets: number | null = null, quantityRemark = ''): Form => toForm({direction: 'IMPORT',
@@ -50,6 +50,29 @@ it('labels are per pallet, not per carton', () => {
     expect(labels(line('PAL', [2, 1], 3))).toHaveLength(3);
     expect(labels(line('CAGE', [2], 1))).toHaveLength(2);
     expect(labels(line('CTN', [35], 3))).toEqual([[1, null], [2, null], [3, null]]);    // three pallets typed by hand
+});
+describe('an item of a Sheet Tally: as many labels as pallets', () => {
+    const item = (type: string, counts: number[], pallets: number | null = null): Form => ({...line(type, counts, pallets), sheet: true});
+    const counted = (type: string, ...counts: number[]) => counts.reduce((f, q) => keepPallets(f, addLoad(f, 1, q, 'M', settings)!.form, 1), item(type, []));
+    const both = (f: Form) => [labelsOf(f, 1).length, Number(palletsOf(f.lines[0]))];
+    it('3 at once or one by one are 3 pallets and 3 labels', () => {
+        for (const type of ['PAL', 'CASE', 'CAGE', '']) {
+            expect(both(counted(type, 3))).toEqual([3, 3]);
+            expect(both(counted(type, 1, 1, 1))).toEqual([3, 3]);
+            expect(both(removeOneLoad(counted(type, 3, 2), 1, 1, settings))).toEqual([3, 3]);
+        }
+    });
+    it('cartons share a pallet', () => expect(both(counted('CTN', 15, 15, 5))).toEqual([3, 3]));
+    it('a number set by hand wins, also after loading the report again', () => {
+        const f = patchLine(counted('CASE', 3), 1, {manualPallets: true, pallets: '1'});
+        expect(both(f)).toEqual([1, 1]);
+        expect(both(refreshPallets(item('CASE', [3], 2)))).toEqual([2, 2]);
+    });
+    it('lines counted by older versions are corrected, printed ones and reports without a sheet are not', () => {
+        expect(both(refreshPallets(item('CASE', [3], 1)))).toEqual([3, 3]);
+        expect(both(refreshPallets(patchLine(item('CASE', [3], 1), 1, {labelsPrinted: 3})))).toEqual([1, 1]);
+        expect(palletsOf(refreshPallets(line('CASE', [15, 12], 2)).lines[0])).toBe('2');
+    });
 });
 it('another number of pallets takes back the labels and the approval', () => {
     const f = patchLine(line('CTN', [15, 15, 5]), 1, {approved: true, labelsPrinted: 35});

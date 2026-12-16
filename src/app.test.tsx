@@ -3,7 +3,7 @@ import {beforeEach, expect, it, vi} from 'vitest';
 import {App} from './App';
 
 vi.mock('./lib/files', async original => ({...await original<object>(), shrinkImage: async (f: Blob) => f}));
-import {approveItem, checkSession, labelsPrinted, fillForm, flushSave} from './actions';
+import {addLoadInReport, approveItem, checkSession, labelsPrinted, fillForm, flushSave} from './actions';
 import {get, set} from './store';
 import type {Report} from './types';
 
@@ -230,6 +230,24 @@ it('asks to approve a complete item, but not while a number is being typed', () 
         fireEvent.click(popup()!.querySelector('.approve-btn')!);
         expect(get().dialog).toBe('finish');
     } finally { vi.useRealTimers(); }
+});
+
+it('3 cases entered at once get 3 labels, and the number of pallets can be corrected before printing', async () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    act(() => addLoadInReport(1, 'CASE', 3));
+    fireEvent.click(document.querySelector('#linesBody [data-line="1"] .partial-btn')!);
+    fireEvent.click(document.querySelector('.dialog.approve .ap-print')!);
+    const tickets = () => [...document.querySelectorAll('.ticket p')].map(x => x.textContent);
+    expect(tickets()).toEqual(['Pallet 1 · CASE', 'Pallet 2 · CASE', 'Pallet 3 · CASE']);
+    const pallets = document.querySelector<HTMLInputElement>('.lb-pallets input')!;
+    fireEvent.change(pallets, {target: {value: ''}});
+    expect(tickets()).toHaveLength(3);                            // still typing
+    fireEvent.change(pallets, {target: {value: '2'}});
+    expect(tickets()).toHaveLength(2);
+    fireEvent.click(document.querySelector('.dialog.labels .btn.filled')!);
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, pallets: 2, labelsPrinted: 3}]});
 });
 
 it('a problem needs a note, marks the line and blocks the approval until it is solved', async () => {

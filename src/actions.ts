@@ -4,7 +4,7 @@ import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
 import {addLoad, freeColumn, lineTotal, patchLine, setCount, setDamage, toBody, toForm, touchLine, type Form} from './lib/form';
-import {keepLabels, keepPallets, labelsOf, removeOneLoad} from './lib/packing';
+import {keepLabels, keepPallets, labelsOf, refreshPallets, removeOneLoad} from './lib/packing';
 import {goodsName, liveProgress, stateOf} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
@@ -131,8 +131,9 @@ export const editForm = (change: (f: Form) => Form) => { if (!isClosed()) set(s 
 /** report = the server's report (null: a new one); content = what to show (a device copy may differ). */
 export function fillForm(report: Report | null, content: Partial<ReportBody> | null = report as Partial<ReportBody> | null) {
     const before = get().current?.id;
+    const form = {...toForm(content, get().settings, get().me?.fullName), sheet: !!report?.sheet};
     set(s => ({
-        current: report, localId: null, invalid: [], approving: [], form: toForm(content, s.settings, s.me?.fullName),
+        current: report, localId: null, invalid: [], approving: [], form: report?.status === 'DRAFT' ? refreshPallets(form) : form,
         ...(report && report.id === before ? {} : {photos: [], filter: 'all' as const, saveState: null}),
         view: report?.sheet ? s.view : 'report'
     }));
@@ -336,6 +337,9 @@ export const leaveApproval = (line: number) => set(s => ({approving: s.approving
 /** Labels exist for what is counted now; another count needs other labels. */
 export const hasLabels = (line: number) => { const l = get().form.lines[line - 1]; return l.labelsPrinted === lineTotal(l); };
 /** For now a simulation: the labels are shown on the screen, "Print" only records that they were printed. */
+/** The worker knows better how many pallets there are: as many labels will be printed. */
+export const setPallets = (line: number, pallets: number) =>
+    editItem(f => keepLabels(f, patchLine(f, line, {manualPallets: true, pallets: String(pallets)}), line));
 export function labelsPrinted(line: number) {
     const {form} = get();
     editItem(f => patchLine(f, line, {labelsPrinted: lineTotal(f.lines[line - 1])}));

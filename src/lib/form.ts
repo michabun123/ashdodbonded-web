@@ -21,6 +21,8 @@ export interface Remark { key: number; lineNo: string; damage: string; quantity:
 export interface Form {
     direction: 'IMPORT' | 'EXPORT'; text: Record<TextField, string>; yesNo: Record<YesNoField, '' | 'true' | 'false'>;
     lane: number; lines: Line[]; remarks: Remark[];
+    /** A Sheet Tally stands behind the report: its items are counted piece by piece, see standsAlone in packing.ts. */
+    sheet?: boolean;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

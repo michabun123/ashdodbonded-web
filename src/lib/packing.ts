@@ -10,9 +10,12 @@ import type {Settings} from '../types';
 import {loads, palletsOf, patchLine, setCount, type Form} from './form';
 
 export const PALLET = 'PAL';
-/** Types that stand on the floor by themselves; everything else comes on a pallet, one pallet per load. */
-const STANDS_ALONE = new Set([PALLET, 'CAGE', 'CRADLE']);
-export const standsAlone = (type: string) => STANDS_ALONE.has(type);
+const CARTON = 'CTN', STANDS_ALONE = new Set([PALLET, 'CAGE', 'CRADLE']);
+/**
+ * Does every piece move by itself? On a Sheet Tally everything but cartons does: 3 cases entered at once are 3 pallet places.
+ * Cartons share a pallet, one pallet per load. A report written by hand keeps its old rule: the cell is what stood on one pallet.
+ */
+export const standsAlone = (type: string, sheet = false) => sheet ? type !== CARTON : STANDS_ALONE.has(type);
 const SEPARATOR = '; ', CODE = '([A-Z0-9_-]+)';
 const INNER = new RegExp(`^(\\d+) ${CODE} × (\\d+) ${CODE} = \\d+ ${CODE}$`), OUTER = new RegExp(`^(\\d+) ${CODE} × (\\d+) ${CODE} \\(\\d+ ${CODE}\\)$`);
 const PLAIN = new RegExp(`^(\\d+) ${CODE}$`);
@@ -40,7 +43,7 @@ export function loadLines(f: Form, line: number): LoadLine[] {
         if (load) { load.type = p.type; load.own = true; }
     }));
     let pallet = 0;
-    return all.map(({column, qty, type}) => ({column, qty, type, pallet: type && !STANDS_ALONE.has(type) ? ++pallet : null}));
+    return all.map(({column, qty, type}) => ({column, qty, type, pallet: type && !standsAlone(type, f.sheet) ? ++pallet : null}));
 }
 
 function setRemark(f: Form, line: number, quantity: string): Form {
@@ -58,11 +61,11 @@ function without(all: number[], used: number[]): number[] | null {
     return rest;
 }
 
-/** Pallets that follow from the loads: as written in the parts; of the rest one per load, or each one of a PAL line. */
+/** Pallets that follow from the count: as written in the parts; of the rest every piece that moves by itself, or one per load. */
 function expectedPallets(f: Form, line: number): number {
-    const l = f.lines[line - 1], parts = partsOf(f, line);
+    const l = f.lines[line - 1], parts = partsOf(f, line), single = f.sheet ? standsAlone(l.packageType, true) : l.packageType === PALLET;
     const rest = parts.reduce<number[]>((left, p) => without(left, p.loads) ?? left, loads(l).map(x => x.qty));
-    return parts.reduce((s, p) => s + p.pallets, 0) + rest.reduce((s, q) => s + (l.packageType === PALLET ? q : 1), 0);
+    return parts.reduce((s, p) => s + p.pallets, 0) + rest.reduce((s, q) => s + (single ? q : q || !f.sheet ? 1 : 0), 0);
 }
 
 /** Keeps the pallet number in step with a change, unless somebody typed another number by hand. */
@@ -73,18 +76,29 @@ export function keepPallets(before: Form, after: Form, line: number): Form {
     return patchLine(after, line, {manualPallets, pallets: manualPallets ? String(pallets) : ''});
 }
 
-/** One label: the pallet it is for and what stands on it. Null = not known (number of pallets typed by hand) or a piece by itself. */
-export interface Label { pallet: number | null; qty: number | null; type: string }
 /**
- * Labels (madbekot) go on what the forklift moves: 35 cartons as 15 + 15 + 5 are three pallets, so three labels. Pallets,
- * cages and cradles get one each. A number of pallets typed by hand wins over the loads.
+ * Lines counted before version 30 have one pallet per load, also for pieces that move by themselves. They are corrected when an
+ * open report is loaded; what was printed or approved stays as it was.
+ */
+export function refreshPallets(f: Form): Form {
+    return f.lines.reduce((g, l, i) => {
+        if (!g.sheet || l.manualPallets || l.labelsPrinted || l.approved || l.partial || !loads(l).length) return g;
+        const pallets = expectedPallets(g, i + 1);
+        return pallets === loads(l).length ? g : patchLine(g, i + 1, {manualPallets: true, pallets: String(pallets)});
+    }, f);
+}
+
+/** One label: the pallet it is for and how many packages stand on it (null = a piece by itself, or not known). */
+export interface Label { pallet: number; qty: number | null; type: string }
+/**
+ * As many labels (madbekot) as pallets, always: 3 pallets are 3 labels, 35 cartons as 15 + 15 + 5 too. The loads only say whether
+ * the item is complete. A number of pallets set by hand wins over the count.
  */
 export function labelsOf(f: Form, line: number): Label[] {
     const l = f.lines[line - 1], typed = Number(palletsOf(l)) || 0;
     if (typed && typed !== expectedPallets(f, line)) return Array.from({length: typed}, (_, i) => ({pallet: i + 1, qty: null, type: l.packageType}));
-    let pallet = 0;
-    return loadLines(f, line).flatMap((x): Label[] => standsAlone(x.type) ? Array.from({length: x.qty}, () => ({pallet: null, qty: null, type: x.type}))
-        : x.qty ? [{pallet: ++pallet, qty: x.qty, type: x.type}] : []);
+    return loadLines(f, line).flatMap((x): Omit<Label, 'pallet'>[] => standsAlone(x.type, f.sheet) ? Array(x.qty).fill({qty: null, type: x.type})
+        : x.qty ? [{qty: x.qty, type: x.type}] : []).map((x, i) => ({...x, pallet: i + 1}));
 }
 /** Another number of labels (other package type, pallets typed by hand) needs printing and approving again. */
 export function keepLabels(before: Form, after: Form, line: number): Form {

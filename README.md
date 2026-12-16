@@ -75,13 +75,15 @@ changes or removes its row.
 |---|---|---|
 | PAL: `1` | pallet icon, Pallet, 1 | 1 |
 | CTN: `32`, `34` | Pallet 1 · 32 Carton; Pallet 2 · 34 Carton | 66 |
-| CAGE, CRADLE | their own icon and name | as typed |
+| CASE, CAGE, CRADLE, DRUM | their own icon and name | as typed |
 | no type chosen (tap on a card) | Load 1, Load 2 … | as typed |
 
 - A card shows the last four loads, the item window all of them with a delete button and "Count in the Tally Report",
   which opens the line and the window for its next load.
 - The count is compared with the declared number as it is. 66 cartons against 4 declared packages is "Too many".
-- The pallet number follows the loads: one per load, or the count itself on a PAL line. A number typed by hand stays.
+- The pallet number follows the count: cartons are one pallet per load, every other piece is a pallet place of its own (`standsAlone` in
+  `lib/packing.ts`). A number typed by hand stays. Reports without a Sheet Tally keep one pallet per load, only PAL lines count each one.
+  `refreshPallets` corrects open reports counted before version 30, except lines that are already printed or approved.
 - **Approval:** 0.9 s after the last change `askApproval` opens `ApproveDialog` for every item that has just become complete; several
   wait in `store.approving`. The pause is needed because "3" may be the beginning of "32", and no button has the focus, so an
   Enter typed after the number approves nothing. "Approve" turns the item green, "Not yet" leaves it at *waiting for approval*.
@@ -90,7 +92,7 @@ changes or removes its row.
   the line and marks it. The keyboard opens the item at once.
 - **Which item is this:** `RecognizeDialog` sends one photo and lists up to 3 suggestions; shown only when `settings.sheetReading` is true.
 - **Labels:** `ApproveDialog` enables the approval only when `Line.labelsPrinted` equals the count. `LabelsDialog` draws one ticket per
-  pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
+  pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) and lets the worker correct the number of pallets, with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
 - **Partially done:** the same `ApproveDialog` in yellow for an item in state *started*; the note is required (`finishPartially`).
 - **Finishing:** after the last item `itemFinished` opens `FinishDialog`; `finishTally` closes the report and then sends it to the
   office, so a failed e-mail is repeated without closing again. The address is changed in `Admin` (`OfficeEmail`).
