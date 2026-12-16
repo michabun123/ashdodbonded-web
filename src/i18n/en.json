@@ -61,7 +61,7 @@
   "delete": "Delete",
   "closeTally": "Close tally",
   "save": "Save",
-  "draft": "Draft",
+  "draft": "Open",
   "closed": "Closed",
   "madeBy": "Built by",
   "guideTitle": "Package types — guide for new employees",
@@ -328,5 +328,14 @@
   "maxFiles": "At most {0} files",
   "stopReading": "Stop",
   "startTitle": "Start from the Sheet Tally",
-  "startText": "Photo, PDF or Excel: the app reads it and fills in the container and the goods"
+  "startText": "Photo, PDF or Excel: the app reads it and fills in the container and the goods",
+  "stateNone": "Not started",
+  "stateStarted": "In progress",
+  "stateReady": "Counted, not closed",
+  "stateDone": "Closed",
+  "sheetHint": "On paper: {0} items, {1} packages",
+  "reportHint": "Counted: {0} of {1} packages",
+  "reportHintPlain": "What was counted",
+  "itemsDone": "{0} of {1} items",
+  "workingNow": "You are working on this now"
 }

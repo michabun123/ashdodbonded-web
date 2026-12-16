@@ -99,3 +99,11 @@ it('a new page offers loading a sheet without opening the menu', () => {
     act(() => { set({dialog: null}); fillForm(report); });
     expect(document.querySelector('.start-card')).toBeNull();
 });
+
+it('only the open container is marked as the one in work', () => {
+    const row = (id: number) => ({id, direction: 'IMPORT' as const, status: 'DRAFT' as const, containerNumber: 'CSQU3054383', sheet: {items: 2, completedItems: 0, declared: 6, actual: 0}});
+    act(() => { set({reports: [row(7), row(8)]}); fillForm(report); });
+    expect(document.querySelectorAll('.visit')).toHaveLength(2);
+    expect(document.querySelectorAll('.visit.current')).toHaveLength(1);
+    expect(document.querySelector('.visit.current')!.getAttribute('data-state')).toBe('none');
+});

@@ -1,6 +1,6 @@
-import {Fragment, useEffect} from 'react';
+import {useEffect} from 'react';
 import {closeDrawerOnMobile, dropLocal, importReportFile, newReport, openAdmin, openDialog, openLocal, openReport, search, sendLocal, syncOutbox} from '../actions';
-import {percent} from '../lib/sheet';
+import {percent, reportState} from '../lib/sheet';
 import {NARROW, set, tr, useApp, useT} from '../store';
 import type {OutboxItem, ReportSummary} from '../types';
 import {Icon, IconButton, useFilePicker} from './ui';
@@ -48,18 +48,25 @@ function Container({container, list}: {container: string; list: ReportSummary[]}
         <div className="box-head"><span className={`avatar ${out ? 'export' : ''}`}><Icon name={out ? 'north_east' : 'south_west'}/></span>
             <span className="l1" dir="ltr">{container}</span><span className="l2">{[t(out ? 'export' : 'import'), first.vesselName, first.customer].filter(Boolean).join(' · ')}</span></div>
         {list.map(r => {
-            const s = r.sheet, closed = r.status === 'CLOSED';
-            return <Fragment key={r.id}>
-                {s && <button type="button" className={`doc ${active(r.id, 'sheet')}`} data-view="sheet"
-                              data-state={s.completedItems === s.items ? 'done' : s.actual ? 'started' : 'none'} onClick={() => openReport(r.id, 'sheet')}>
-                    <Icon name="dashboard"/><span className="dn">{t('sheetTally')}</span><span className="dp" dir="ltr">{s.completedItems}/{s.items}</span>
-                    <span className="bar"><i style={{width: `${percent(s.actual, s.declared)}%`}}/></span></button>}
-                <button type="button" className={`doc ${active(r.id, 'report')}`} data-view="report" onClick={() => openReport(r.id, 'report')}>
-                    <Icon name="assignment"/><span className="dn">{t('tallyReport')}<small>{r.unloadingDate}</small></span>
-                    <span className={`chip ${closed ? 'closed' : 'draft'}`}>{t(closed ? 'closed' : 'draft')}</span></button>
-            </Fragment>;
+            const s = r.sheet, state = reportState(r);
+            return <section key={r.id} className={`visit ${openId === r.id ? 'current' : ''}`} data-state={state}>
+                {openId === r.id && <div className="visit-now"><i className="pulse"/>{t('workingNow')}</div>}
+                <div className="visit-head"><span className="visit-state"><Icon name={STATE_ICON[state]}/>{t(STATE_TEXT[state])}</span><span className="visit-date" dir="ltr">{r.unloadingDate}</span></div>
+                {s && <div className="visit-progress"><span className="bar"><i style={{width: `${percent(s.actual, s.declared)}%`}}/></span><span>{t('itemsDone', s.completedItems, s.items)}</span></div>}
+                {s && <DocButton view="sheet" icon="dashboard" title={t('sheetTally')} hint={t('sheetHint', s.items, s.declared)} active={active(r.id, 'sheet')} id={r.id}/>}
+                <DocButton view="report" icon="assignment" title={t('tallyReport')} hint={s ? t('reportHint', s.actual, s.declared) : t('reportHintPlain')} active={active(r.id, 'report')} id={r.id}/>
+            </section>;
         })}
     </li>;
+}
+
+const STATE_ICON = {none: 'radio_button_unchecked', started: 'pending', ready: 'task_alt', done: 'lock'};
+const STATE_TEXT = {none: 'stateNone', started: 'stateStarted', ready: 'stateReady', done: 'stateDone'};
+
+/** One of the two documents; each has its own colour, so they are told apart before reading. */
+function DocButton({view, icon, title, hint, active, id}: {view: 'sheet' | 'report'; icon: string; title: string; hint: string; active: string; id: number}) {
+    return <button type="button" className={`doc ${active}`} data-view={view} aria-current={active ? 'true' : undefined} onClick={() => openReport(id, view)}>
+        <span className="doc-tile"><Icon name={icon}/></span><span className="dn">{title}<small>{hint}</small></span><Icon name="chevron_right" className="doc-go"/></button>;
 }
 
 function LocalReport({item}: {item: OutboxItem}) {

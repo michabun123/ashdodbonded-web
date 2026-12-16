@@ -48,6 +48,19 @@ src/
 - **Sliding header** (`lib/slideHeader.ts`): away while scrolling down, back with the first move up, always visible for
   keyboard users. **Up / down arrows** (`ScrollArrows`): only when the page is longer than the screen.
 
+### Side list: state of a container
+
+`reportState` in `lib/sheet.ts` decides the colour; a word and an icon always go with it.
+
+| State | Colour | When |
+|---|---|---|
+| Not started | red | nothing counted |
+| In progress | yellow | something counted, or a report without a sheet |
+| Counted, not closed | blue | every item complete, report still open |
+| Closed | green | report closed |
+
+The Sheet Tally has a green-blue tile, the Tally Report a violet one. The container that is open now has a blue banner and frame.
+
 ### Loading a Sheet Tally
 
 While no report is open, a blue card on top of the page (`StartCard` in `App.tsx`) opens this window; the same button is in the side menu.

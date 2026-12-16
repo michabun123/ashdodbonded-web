@@ -160,7 +160,7 @@ body {
 
 /* ---------- Chips ---------- */
 .chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-s); font-weight: 500; font-size: 13px; }
-.chip.draft { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.chip.draft { background: var(--st-started-bg); color: var(--st-started-ink); }
 .chip.closed { background: var(--md-success-container); color: var(--md-success); }
 
 /* ---------- Tally table ---------- */

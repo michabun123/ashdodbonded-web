@@ -8,7 +8,7 @@ import type {Settings} from '../types';
 import {barcodePath} from './barcode';
 import {calculate} from './calc';
 import {addLoad, formula, lineTotal, palletsOf, setCount, setDamage, toBody, toForm, totals} from './form';
-import {containerCheck, percent, stateOf} from './sheet';
+import {containerCheck, percent, reportState, stateOf} from './sheet';
 
 const settings: Settings = {packageTypes: [{code: 'CTN'}], minColumns: 2, maxColumns: 4};
 
@@ -94,4 +94,13 @@ describe('texts and calculator', () => {
         expect(calculate('2+3×(4−1)')).toBe(11);
         expect(calculate('2+')).toBeNaN();
     });
+});
+
+it('a container is not started, in progress, ready to close or closed', () => {
+    const sheet = (actual: number, completedItems: number) => ({items: 2, completedItems, declared: 6, actual});
+    expect(reportState({status: 'DRAFT', sheet: sheet(0, 0)})).toBe('none');
+    expect(reportState({status: 'DRAFT', sheet: sheet(3, 1)})).toBe('started');
+    expect(reportState({status: 'DRAFT', sheet: sheet(6, 2)})).toBe('ready');
+    expect(reportState({status: 'DRAFT', sheet: null})).toBe('started');
+    expect(reportState({status: 'CLOSED', sheet: sheet(3, 1)})).toBe('done');
 });

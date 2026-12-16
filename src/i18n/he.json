@@ -61,7 +61,7 @@
   "delete": "מחיקה",
   "closeTally": "סגירת טאלי",
   "save": "שמירה",
-  "draft": "טיוטה",
+  "draft": "פתוח",
   "closed": "סגור",
   "madeBy": "נבנה על ידי",
   "guideTitle": "סוגי אריזה — מדריך לעובד חדש",
@@ -328,5 +328,14 @@
   "maxFiles": "עד {0} קבצים",
   "stopReading": "עצירה",
   "startTitle": "מתחילים מגיליון הטאלי",
-  "startText": "צילום, PDF או Excel: המערכת קוראת וממלאת את פרטי המכולה והסחורה"
+  "startText": "צילום, PDF או Excel: המערכת קוראת וממלאת את פרטי המכולה והסחורה",
+  "stateNone": "לא התחיל",
+  "stateStarted": "בעבודה",
+  "stateReady": "נספר, לא נסגר",
+  "stateDone": "סגור",
+  "sheetHint": "לפי המסמך: {0} פריטים, {1} אריזות",
+  "reportHint": "נספרו: {0} מתוך {1} אריזות",
+  "reportHintPlain": "מה שנספר בפועל",
+  "itemsDone": "{0} מתוך {1} פריטים",
+  "workingNow": "בטיפול שלך עכשיו"
 }

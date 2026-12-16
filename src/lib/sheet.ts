@@ -1,4 +1,4 @@
-import type {SheetItem} from '../types';
+import type {ReportSummary, SheetItem} from '../types';
 
 export type ItemState = 'none' | 'started' | 'done' | 'over';
 /** State -> text key and icon. Colour is never the only sign. */
@@ -31,3 +31,11 @@ export function containerCheck(text: string): boolean | null {
 }
 
 export const parseNumber = (v: string) => { const s = v.replace(/[,\s]/g, ''); return s === '' ? null : Number(s); };
+
+/** State of a container in the side list. "ready" = everything is counted, but the report is still open. */
+export function reportState(r: Pick<ReportSummary, 'status' | 'sheet'>): 'none' | 'started' | 'ready' | 'done' {
+    if (r.status === 'CLOSED') return 'done';
+    if (!r.sheet) return 'started';
+    if (r.sheet.items > 0 && r.sheet.completedItems === r.sheet.items) return 'ready';
+    return r.sheet.actual > 0 ? 'started' : 'none';
+}
