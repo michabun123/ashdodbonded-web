@@ -78,7 +78,7 @@
 .item-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
 .item-card { display: flex; flex-direction: column; border-radius: 18px; border: 1px solid var(--md-outline-variant); border-top: 6px solid var(--st); background: var(--surface-1); overflow: hidden; transition: box-shadow .2s, border-color .35s; }
 .item-card:hover { box-shadow: var(--elev-3); }
-.ic-main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ic-main { touch-action: manipulation; user-select: none; flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .ic-top { display: flex; align-items: center; gap: 12px; }
 .ic-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--st-bg); color: var(--st-ink); transition: background .35s; }
 .ic-icon .msr { font-size: 27px; }
@@ -399,3 +399,28 @@
 .office-email > div:first-child { flex: 1 1 200px; }
 .office-email small { display: block; color: var(--md-on-surface-variant); }
 .office-email .field { flex: 2 1 260px; margin: 0; }
+
+/* ---------- v29: which item is this (photo), double tap to the report ---------- */
+.tap-hint { display: flex; align-items: center; gap: 6px; margin: 0 2px 10px; color: var(--md-on-surface-variant); font-size: 13px; }
+.tap-hint .msr { font-size: 18px; }
+#linesBody .found { animation: found 2.6s ease-out; }
+#linesBody .found > td { animation: found-cell 2.6s ease-out; }
+@keyframes found { 0%, 75% { outline: 3px solid var(--md-primary); outline-offset: -3px; } 100% { outline: 3px solid transparent; outline-offset: -3px; } }
+@keyframes found-cell { 0%, 60% { background-color: var(--md-primary-container); } }
+.dialog.recognize { width: min(520px, calc(100vw - 24px)); }
+.rc-hint { margin: 4px 0 10px; }
+.rc-photo { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 14px; background: var(--md-surface-container); }
+.rc-busy { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 4px; font-weight: 500; }
+.rc-seen { margin: 12px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.rc-list { display: flex; flex-direction: column; gap: 8px; }
+.rc-match { --rc: var(--md-outline); display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1px solid var(--md-outline-variant); border-inline-start: 6px solid var(--rc); border-radius: 14px; background: var(--surface-1); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.rc-match:hover { background: var(--md-surface-container); }
+.rc-match:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 1px; }
+.rc-match[data-sure=HIGH] { --rc: var(--st-done); }
+.rc-match[data-sure=MEDIUM] { --rc: var(--st-started); }
+.rc-text { flex: 1; min-width: 0; }
+.rc-text > * { display: block; overflow-wrap: anywhere; }
+.rc-text small { font-size: 13px; color: var(--md-on-surface-variant); }
+.rc-sure { flex: none; display: flex; flex-direction: column; align-items: center; max-width: 84px; font-size: 12px; font-weight: 500; text-align: center; }
+.rc-sure .msr { color: var(--rc); font-size: 24px; }
+.rc-note { display: block; margin-top: 12px; color: var(--md-on-surface-variant); }

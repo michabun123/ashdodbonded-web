@@ -6,7 +6,7 @@ import {containerCheck, num, parseNumber, reportState} from '../lib/sheet';
 import {tr, useApp, useT} from '../store';
 import type {ReportSummary, SheetDraft} from '../types';
 import {fileIcon} from './SheetView';
-import {Icon, Modal, useFilePicker} from './ui';
+import {Icon, Modal, useFilePicker, useSeconds} from './ui';
 
 export const MAX_ITEMS = 15;                  // the tally report form has 15 lines
 const MAX_FILES = 10, MAX_SIZE = 8 * 1024 * 1024;
@@ -176,14 +176,3 @@ export function LoadDialog() {
 }
 
 const TWIN_TEXT = {none: 'stateNone', started: 'stateStarted', ready: 'stateReady', done: 'stateDone'};
-
-function useSeconds(active: boolean): number {
-    const [s, setS] = useState(0);
-    useEffect(() => {
-        setS(0);
-        if (!active) return;
-        const timer = setInterval(() => setS(x => x + 1), 1000);
-        return () => clearInterval(timer);
-    }, [active]);
-    return s;
-}

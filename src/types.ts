@@ -2,6 +2,7 @@ export type Direction = 'IMPORT' | 'EXPORT';
 
 export interface User { id?: number; username: string; fullName: string; role: 'ADMIN' | 'CLERK'; enabled?: boolean }
 export interface PackageType { id?: number; code: string; name?: string | null; nameEn?: string | null; nameRu?: string | null; icon?: string | null; sortOrder?: number | null; active?: boolean }
+export interface ItemRecognition { seen: string; matches: {lineNo: number; confidence: 'HIGH' | 'MEDIUM' | 'LOW'; reason: string}[] }
 export interface Settings { packageTypes: PackageType[]; minColumns: number; maxColumns: number; mailEnabled?: boolean; sheetReading?: boolean; officeEmail?: string }
 export interface JobRole { id: number; name: string; icon?: string | null; reportField?: string | null; sortOrder?: number | null; active: boolean; employees: number }
 export interface Employee { id: number; fullName: string; phone?: string | null; active: boolean; roleIds: number[] }

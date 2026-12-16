@@ -11,6 +11,7 @@ import {ItemDialog} from './components/ItemDialog';
 import {LoadDialog} from './components/LoadDialog';
 import {Login} from './components/Login';
 import {MailDialog} from './components/Mail';
+import {RecognizeDialog} from './components/RecognizeDialog';
 import {PhotoViewer} from './components/Photos';
 import {ReportForm} from './components/ReportForm';
 import {ScrollArrows} from './components/ScrollArrows';
@@ -37,6 +38,7 @@ export function App() {
         {dialog === 'addLoad' && <AddLoadDialog/>}
         {dialog === 'issue' && <IssueDialog/>}
         {dialog === 'finish' && <FinishDialog/>}
+        {dialog === 'recognize' && <RecognizeDialog/>}
         {dialog === 'load' && <LoadDialog/>}
         {dialog === 'admin' && <Admin/>}
         {dialog === 'mail' && <MailDialog/>}

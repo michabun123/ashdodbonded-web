@@ -468,7 +468,7 @@ table.tally { border-style: hidden; }
 .share-btn:disabled { opacity: .55; cursor: progress; }
 .share-btn:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 2px; }
 .share-btn.pdf  { background: #fde7e7; color: #b3261e; }
-.share-btn.doc  { background: #e3edfd; color: #1a5fd0; }
+.share-btn.word  { background: #e3edfd; color: #1a5fd0; }
 .share-btn.wa   { background: #25d366; color: #fff; }
 .share-btn.mail { background: #fef3d6; color: #8a4d00; }
 @media (max-width: 640px) {
@@ -1003,7 +1003,7 @@ body:not(.signed-out) .site-footer.login { display: none; }
 :root[data-theme="dark"] .device-head, :root[data-theme="dark"] .device-head .icon-btn { color: #ffdcae; }
 :root[data-theme="dark"] .chip.error, :root[data-theme="dark"] .calc-key.fn,
 :root[data-theme="dark"] .share-btn.pdf, :root[data-theme="dark"] .share-menu .ic.pdf { background: #55211f; color: #ffc9c4; }
-:root[data-theme="dark"] .share-btn.doc, :root[data-theme="dark"] .share-menu .ic.doc { background: #1d3a66; color: #c9dcff; }
+:root[data-theme="dark"] .share-btn.word, :root[data-theme="dark"] .share-menu .ic.doc { background: #1d3a66; color: #c9dcff; }
 :root[data-theme="dark"] .share-btn.mail, :root[data-theme="dark"] .share-menu .ic.mail { background: #4d3a10; color: #ffe2a3; }
 :root[data-theme="dark"] .share-btn.json { background: #31363e; color: #dfe3ea; }
 :root[data-theme="dark"] .editor, :root[data-theme="dark"] .dir-table tr.new-row td { background: #1e2530 !important; border-color: #33415a; }

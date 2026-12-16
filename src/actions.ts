@@ -8,7 +8,7 @@ import {keepLabels, keepPallets, labelsOf, removeOneLoad} from './lib/packing';
 import {goodsName, liveProgress, stateOf} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
-import type {Employee, JobRole, MailContact, OutboxItem, Photo, Report, ReportBody, ReportSummary, Settings, SheetDraft, User} from './types';
+import type {ItemRecognition, Employee, JobRole, MailContact, OutboxItem, Photo, Report, ReportBody, ReportSummary, Settings, SheetDraft, User} from './types';
 
 // ---------------------------------------------------------------- messages, language, panels
 let snackTimer: ReturnType<typeof setTimeout>;
@@ -265,6 +265,16 @@ export function editLine(line: number, change: (f: Form) => Form, palletsByHand 
     if (get().current?.sheet) editItem(follow); else editForm(follow);
 }
 /** From an item to its line in the Tally Report, with the window for the next load open. */
+/** From a card to its line in the report: scrolled to the middle and marked for a moment. */
+export function showInReport(line: number) {
+    set({dialog: null, view: 'report'});
+    setTimeout(() => {
+        const rows = document.querySelectorAll(`#linesBody [data-line="${line}"]`);
+        rows[0]?.scrollIntoView({block: 'center'});
+        rows.forEach(r => r.classList.add('found'));
+        setTimeout(() => rows.forEach(r => r.classList.remove('found')), 2600);
+    });
+}
 export function countInReport(line: number) {
     set({dialog: null, view: 'report'});
     setTimeout(() => {
@@ -539,6 +549,10 @@ export async function deletePhoto(p: Photo) {
 }
 
 // ---------------------------------------------------------------- loading a Sheet Tally
+/** Which item is on the photo? Only a suggestion: nothing is counted or stored. */
+export const recognizeItem = async (photo: File) =>
+    upload<ItemRecognition>(`${SHEETS}/${get().current!.sheet!.id}/recognitions`, [['file', await shrinkImage(photo), 'photo.jpg']]);
+
 /** The two sample pages, served by the app itself: the same on a computer and on a phone. */
 export const sampleFiles = (): Promise<File[]> => Promise.all([1, 2].map(async n =>
     new File([await (await request(`${SHEETS}/samples/${n}`)).blob()], `cage${n}.jpg`, {type: 'image/jpeg'})));

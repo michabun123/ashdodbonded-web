@@ -126,7 +126,7 @@ function Closing() {
 }
 
 const SHARE: ['pdf' | 'docx' | 'whatsapp' | 'email' | 'json', string, string, string, string][] = [
-    ['pdf', 'pdf', 'picture_as_pdf', 'exportPdf', ''], ['docx', 'doc', 'description', 'exportDocx', ''], ['whatsapp', 'wa', '', 'sendWhatsapp', ''],
+    ['pdf', 'pdf', 'picture_as_pdf', 'exportPdf', ''], ['docx', 'word', 'description', 'exportDocx', ''], ['whatsapp', 'wa', '', 'sendWhatsapp', ''],
     ['email', 'mail', 'mail', 'sendEmail', 'emailShort'], ['json', 'json', 'file_save', 'exportReport', 'exportShort']];
 const PLAIN: Record<string, string> = {pdf: 'PDF', docx: 'Word', whatsapp: 'WhatsApp'};
 

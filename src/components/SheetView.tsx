@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {countItem, countRest, requestApproval} from '../actions';
+import {countItem, countRest, requestApproval, showInReport} from '../actions';
 import {api, SHEETS} from '../lib/api';
 import {lineTotal} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf, type ItemState} from '../lib/sheet';
@@ -8,7 +8,7 @@ import type {Sheet, SheetDocument, SheetItem} from '../types';
 import {IssueButton} from './IssueDialog';
 import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
-import {Barcode, Icon, useFlash} from './ui';
+import {Barcode, Icon, useFlash, useTaps} from './ui';
 
 const SAVE_ICONS = {savingNow: 'sync', savedNow: 'cloud_done', savedHere: 'smartphone'};
 
@@ -18,7 +18,7 @@ const SAVE_ICONS = {savingNow: 'sync', savedNow: 'cloud_done', savedHere: 'smart
  */
 export function SheetView() {
     const sheet = useApp(s => s.current!.sheet!), lines = useApp(s => s.form.lines), filter = useApp(s => s.filter);
-    const readonly = useReadonly(), t = useT();
+    const readonly = useReadonly(), t = useT(), canRecognize = useApp(s => !!s.settings.sheetReading);
     const items = sheet.items.map(item => {
         const actual = lineTotal(lines[item.lineNo - 1]);
         return {item, actual, state: stateOf(lines[item.lineNo - 1], item.declared)};
@@ -48,11 +48,17 @@ export function SheetView() {
             <div><b>{t('allDone')}</b><span>{t('allDoneHint')}</span></div>
             <button type="button" className="btn filled" onClick={() => set({dialog: 'finish'})}><Icon name="send"/> <span>{t('finishSend')}</span></button>
         </div>}
+        {canRecognize && !readonly && <section className="cont-photos">
+            <span className="card-icon msr" aria-hidden="true">image_search</span>
+            <div className="cp-text"><b>{t('recognizeTitle')}</b><small>{t('recognizeShort')}</small></div>
+            <button type="button" className="btn filled" onClick={() => set({dialog: 'recognize'})}><Icon name="photo_camera"/> <span>{t('recognizeStart')}</span></button>
+        </section>}
         <div className="state-filters">
             {([['all', items.length, 'all', 'apps'], ...(Object.keys(ITEM_STATES) as ItemState[]).map(k => [k, amount(k), ...ITEM_STATES[k]])] as ['all' | ItemState, number, string, string][])
                 .filter(([k, n]) => k !== 'over' && k !== 'waiting' && k !== 'issue' && k !== 'partial' || n)
                 .map(([k, n, label, icon]) => <button key={k} type="button" data-filter={k} aria-pressed={filter === k} onClick={() => set({filter: k})}><Icon name={icon}/>{t(label)}<b>{n}</b></button>)}
         </div>
+        <p className="tap-hint"><Icon name="touch_app"/> {t('doubleTapHint')}</p>
         <div className="item-cards">
             {shown.map(i => <ItemCard key={i.item.lineNo} {...i} readonly={readonly}/>)}
             {!shown.length && <p className="no-match">{t('noMatch')}</p>}
@@ -68,8 +74,9 @@ export function SheetView() {
 function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: number; state: ItemState; readonly: boolean}) {
     const shots = useApp(s => s.photos.filter(p => p.lineNo === item.lineNo).length), note = useApp(s => s.form.lines[item.lineNo - 1].note);
     const t = useT(), flash = useFlash<HTMLElement>(actual), [label, icon] = ITEM_STATES[state], name = goodsName(item);
+    const tap = useTaps(() => set({dialog: 'item', openLine: item.lineNo}), () => showInReport(item.lineNo));
     return <article className="item-card" data-line={item.lineNo} data-state={state}>
-        <button type="button" className="ic-main" onClick={() => set({dialog: 'item', openLine: item.lineNo})}>
+        <button type="button" className="ic-main" onClick={tap}>
             <span className="ic-top">
                 <span className="ic-icon"><Icon name={goodsIcon(item)}/></span>
                 <span className="ic-names"><b dir="auto">{name}</b><small dir="auto">{item.consignee ?? item.marks}</small></span>

@@ -29,7 +29,7 @@ src/
   actions.ts            everything the app does: sign-in, open, save, count, load, share, offline
   types.ts              data exchanged with the server
   lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, outsideClick.ts, packing.ts
-  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, AddLoadDialog, ApproveDialog, LabelsDialog, FinishDialog, IssueDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
+  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, AddLoadDialog, ApproveDialog, LabelsDialog, FinishDialog, IssueDialog, RecognizeDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
                         Photos, Mail, Calc, Guide, Admin, Login, ScrollArrows, ui (shared parts)
   i18n/                 he.json, en.json, ru.json — the same keys in all three
   styles/               material.css, sheet.css, app.css
@@ -86,6 +86,9 @@ changes or removes its row.
   wait in `store.approving`. The pause is needed because "3" may be the beginning of "32", and no button has the focus, so an
   Enter typed after the number approves nothing. "Approve" turns the item green, "Not yet" leaves it at *waiting for approval*.
   Any other count of the line removes the approval (`setCount`). An approved line and card are light green.
+- **Taps on a card:** `useTaps` (`ui.tsx`) waits 280 ms for a second tap: one opens the item, two call `showInReport`, which scrolls to
+  the line and marks it. The keyboard opens the item at once.
+- **Which item is this:** `RecognizeDialog` sends one photo and lists up to 3 suggestions; shown only when `settings.sheetReading` is true.
 - **Labels:** `ApproveDialog` enables the approval only when `Line.labelsPrinted` equals the count. `LabelsDialog` draws one ticket per
   pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
 - **Partially done:** the same `ApproveDialog` in yellow for an item in state *started*; the note is required (`finishPartially`).

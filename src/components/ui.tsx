@@ -99,3 +99,28 @@ export function useFilePicker(onFiles: (files: File[]) => void, props: InputHTML
     }}/>;
     return [() => ref.current?.click(), element] as const;
 }
+
+/** Seconds since it became active, for waiting messages. */
+export function useSeconds(active: boolean): number {
+    const [s, setS] = useState(0);
+    useEffect(() => {
+        setS(0);
+        if (!active) return;
+        const timer = setInterval(() => setS(x => x + 1), 1000);
+        return () => clearInterval(timer);
+    }, [active]);
+    return s;
+}
+
+/** One tap and a double tap on the same element. A single tap waits a moment for the second one; the keyboard never waits. */
+export function useTaps(single: () => void, double: () => void, wait = 280) {
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(timer.current), []);
+    return (e: {detail: number}) => {
+        if (!e.detail) return single();                                   // Enter or Space, screen readers
+        if (timer.current === undefined) { timer.current = setTimeout(() => { timer.current = undefined; single(); }, wait); return; }
+        clearTimeout(timer.current);
+        timer.current = undefined;
+        double();
+    };
+}

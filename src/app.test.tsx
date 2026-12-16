@@ -1,6 +1,8 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, expect, it, vi} from 'vitest';
 import {App} from './App';
+
+vi.mock('./lib/files', async original => ({...await original<object>(), shrinkImage: async (f: Blob) => f}));
 import {approveItem, checkSession, labelsPrinted, fillForm, flushSave} from './actions';
 import {get, set} from './store';
 import type {Report} from './types';
@@ -13,6 +15,7 @@ const report: Report = {
 let calls: {url: string; method: string; body: unknown}[];
 let offline: boolean;
 let mailDown: boolean;
+let guess: object | null;
 const forklift = {id: 5, name: 'Forklift driver', icon: 'forklift', reportField: 'FORKLIFT_OPERATORS', active: true};
 let employees: object[];
 
@@ -20,6 +23,7 @@ beforeEach(async () => {
     calls = [];
     offline = false;
     mailDown = false;
+    guess = null;
     employees = [];
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async (url: string, o: RequestInit = {}) => {
@@ -38,6 +42,7 @@ beforeEach(async () => {
             employees.push(added);
             return json(added);
         }
+        if (url.endsWith('/recognitions')) return guess ? json(guess) : new Response(JSON.stringify({detail: 'try again'}), {status: 502});
         if (url.endsWith('/close')) return json({...report, status: 'CLOSED'});
         if (url.endsWith('/send-to-office')) return mailDown ? new Response(JSON.stringify({detail: 'mail is down'}), {status: 502}) : new Response('', {status: 202});
         if (method === 'PUT') return json({...report, ...(body as object)});
@@ -385,4 +390,44 @@ it('a new name becomes an employee from the list of the field, or later from its
     expect(posts()).toHaveLength(2);
     expect(field.querySelector('.chip-add')).toBeNull();
     expect(document.querySelector('[data-field="WORKERS"] li.employ')).toBeNull();        // no role fills that field
+});
+
+it('a double tap on a card opens its line in the report, one tap opens the item', async () => {
+    openSheet();
+    const card = () => document.querySelector('.item-card[data-line="2"] .ic-main')!;
+    vi.useFakeTimers();
+    try {
+        fireEvent.click(card(), {detail: 1});
+        expect(get().dialog).toBeNull();
+        act(() => { vi.advanceTimersByTime(300); });
+        expect([get().dialog, get().openLine, get().view]).toEqual(['item', 2, 'sheet']);
+        act(() => set({dialog: null}));
+        fireEvent.click(card(), {detail: 1});
+        fireEvent.click(card(), {detail: 2});
+        act(() => { vi.advanceTimersByTime(300); });
+        expect([get().dialog, get().view]).toEqual([null, 'report']);
+        expect(document.querySelector('#linesBody [data-line="2"]')!.classList.contains('found')).toBe(true);
+        act(() => { vi.advanceTimersByTime(3000); });
+        expect(document.querySelector('.found')).toBeNull();
+    } finally { vi.useRealTimers(); }
+});
+
+it('a photo suggests items; the person chooses and nothing is counted', async () => {
+    URL.createObjectURL = () => 'blob:photo';
+    URL.revokeObjectURL = () => {};
+    openSheet();
+    expect(screen.queryByRole('button', {name: 'Try to recognize'})).toBeNull();             // reading is off on this server
+    act(() => set({settings: {...get().settings, sheetReading: true}}));
+    fireEvent.click(screen.getByRole('button', {name: 'Try to recognize'}));
+    const photograph = () => act(async () => { fireEvent.change(document.querySelector('.dialog.recognize input[type=file]')!, {target: {files: [new File(['x'], 'p.jpg', {type: 'image/jpeg'})]}}); });
+    await photograph();
+    expect(screen.getByRole('alert').textContent).toContain('try again');
+    guess = {seen: 'OVEN 3000', matches: [{lineNo: 1, confidence: 'HIGH', reason: 'The name is on the label'}, {lineNo: 9, confidence: 'LOW', reason: ''}]};
+    await photograph();
+    expect(calls.at(-1)).toMatchObject({url: '/api/v1/sheets/3/recognitions', method: 'POST'});
+    expect(document.querySelectorAll('.rc-match')).toHaveLength(1);
+    expect(document.querySelector('.rc-match')!.textContent).toContain('The name is on the label');
+    fireEvent.click(document.querySelector('.rc-match')!);
+    expect([get().dialog, get().openLine]).toEqual(['item', 1]);
+    expect(puts()).toHaveLength(0);
 });
