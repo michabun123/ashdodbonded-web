@@ -118,3 +118,23 @@ it('removing from the list deletes that container and keeps the open one', async
     await waitFor(() => expect(calls.filter(c => c.method === 'DELETE').map(c => c.url)).toEqual(['/api/v1/tally-reports/8']));
     expect(get().current?.id).toBe(7);
 });
+
+it('the header is never hidden by scrolling', () => {
+    const header = document.querySelector('.top-app-bar')!, before = header.className;
+    vi.stubGlobal('scrollY', 900);
+    fireEvent.scroll(window);
+    expect(header.className).toBe(before);
+});
+
+it('the language menu survives its own opening click, changes the language and closes', () => {
+    const menu = () => document.querySelector('.menu');
+    fireEvent.click(document.querySelector('.flag-btn')!);
+    fireEvent.click(document.querySelector('.lang-menu')!);       // a real click reaches the document after the menu is shown
+    expect(menu()).not.toBeNull();
+    fireEvent.click(screen.getByText('Русский'));
+    expect(get().lang).toBe('ru');
+    expect(menu()).toBeNull();
+    fireEvent.click(document.querySelector('.flag-btn')!);
+    fireEvent.click(document.body);
+    expect(menu()).toBeNull();
+});

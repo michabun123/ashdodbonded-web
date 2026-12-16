@@ -1,18 +1,17 @@
 import {useEffect, useState, type ReactNode} from 'react';
 import {logout, openAdmin, openDialog, setLanguage} from '../actions';
 import {LANGS} from '../i18n';
-import {useSlideHeader} from '../lib/slideHeader';
+import {useOutsideClick} from '../lib/outsideClick';
 import {toggleTheme, useDark} from '../lib/theme';
-import {NARROW, set, useApp, useT} from '../store';
+import {set, useApp, useT} from '../store';
 import {Icon, IconButton} from './ui';
 
 interface InstallEvent extends Event { prompt(): Promise<void>; userChoice: Promise<unknown> }
 
 export function TopBar() {
     const lang = useApp(s => s.lang), me = useApp(s => s.me)!, drawer = useApp(s => s.drawer);
-    const t = useT(), dark = useDark(), scrolledDown = useSlideHeader();
-    const away = scrolledDown && !(drawer && NARROW.matches);
-    return <header className={`top-app-bar ${away ? 'away' : ''}`}>
+    const t = useT(), dark = useDark();
+    return <header className="top-app-bar">
         <IconButton icon="menu" title={t('menu')} onClick={() => set({drawer: !drawer})}/>
         <img src="/icons/icon-192.png" alt="" className="brand-logo"/>
         <div className="title"><span className="headline">{t('appTitle')}</span><span className="sub">TALLY REPORT · IMPORT / EXPORT</span></div>
@@ -36,18 +35,10 @@ export function TopBar() {
 }
 
 function Menu({title, button, className = '', listClass = '', children}: {title: string; button: ReactNode; className?: string; listClass?: string; children: ReactNode}) {
-    const [open, setOpen] = useState(false);
-    useEffect(() => {
-        if (!open) return;
-        const close = () => setOpen(false);
-        const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-        document.addEventListener('click', close);
-        document.addEventListener('keydown', key);
-        return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', key); };
-    }, [open]);
-    return <div className="lang-menu">
+    const [open, setOpen] = useState(false), root = useOutsideClick<HTMLDivElement>(open, () => setOpen(false));
+    return <div className="lang-menu" ref={root}>
         <button type="button" className={`icon-btn ${className}`} title={title} aria-label={title} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{button}</button>
-        {open && <ul className={`menu ${listClass}`} role="menu" onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).click(); }}>{children}</ul>}
+        {open && <ul className={`menu ${listClass}`} role="menu" onClick={() => setOpen(false)} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).click(); }}>{children}</ul>}
     </div>;
 }
 

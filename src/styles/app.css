@@ -1,6 +1,4 @@
-/* Added with the React app: sliding header, up / down arrows, reading files. */
-.top-app-bar { transition: transform .25s ease; }
-.top-app-bar.away:not(:has(:focus-visible)) { transform: translateY(-105%); }
+/* Added with the React app: up / down arrows, reading files. */
 
 .scroll-arrows { position: fixed; inset-inline-end: 14px; bottom: 92px; z-index: 7; display: flex; flex-direction: column; gap: 8px; }
 .scroll-arrows button { width: 46px; height: 46px; padding: 0; border: 1px solid var(--md-outline-variant); border-radius: 50%; display: grid; place-items: center;
@@ -27,7 +25,6 @@
 .spin { display: inline-block; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-    .top-app-bar { transition: none; }
     .spin { animation-duration: 4s; }
 }
 

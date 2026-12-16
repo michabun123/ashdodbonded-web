@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v22)
+index.html              page; %BUILD% becomes the release number (v23)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -28,7 +28,7 @@ src/
   store.ts              all data of the app (zustand) and the text hooks
   actions.ts            everything the app does: sign-in, open, save, count, load, share, offline
   types.ts              data exchanged with the server
-  lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, slideHeader.ts
+  lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, outsideClick.ts, packing.ts
   components/           TopBar, Drawer, SheetView, ItemDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
                         Photos, Mail, Calc, Guide, Admin, Login, ScrollArrows, ui (shared parts)
   i18n/                 he.json, en.json, ru.json — the same keys in all three
@@ -45,8 +45,9 @@ src/
   overwrites a newer one. Without network the count stays on the device (`sclad.outbox.<user>`) and is sent later.
 - **One address, one release.** `npm run build` writes into `ashdod-bonded/src/main/resources/static`. No CORS, the sign-in
   cookie stays on one site, and the server's content security policy (no inline scripts) applies.
-- **Sliding header** (`lib/slideHeader.ts`): away while scrolling down, back with the first move up, always visible for
-  keyboard users. **Up / down arrows** (`ScrollArrows`): only when the page is longer than the screen.
+- **Floating header:** always visible at the top while the page scrolls, on phone and computer (`position: sticky`).
+- **Popups** (language, account, icon picker) close through `lib/outsideClick.ts`. Do not close on *any* document click: with a real
+  tap React shows the popup before that same tap reaches the document, so it would close at once.
 
 ### Side list: state of a container
 
@@ -143,7 +144,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`22.0.0` → `23.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`23.0.0` → `24.0.0`), build, and commit the result in both projects.
 
 ## Docker
 

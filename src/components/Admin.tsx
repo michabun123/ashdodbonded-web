@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState, type ReactNode} from 'react';
 import {closeDialog, fail, loadContacts, loadDirectory, refreshSettings, snack} from '../actions';
 import {api, ApiError} from '../lib/api';
+import {useOutsideClick} from '../lib/outsideClick';
 import {set, tr, useApp, useT, type AdminTab} from '../store';
 import type {Employee, PackageType, User} from '../types';
 import {EMAIL} from './Mail';
@@ -66,22 +67,17 @@ function EditRow({cells, item, defaults, add, onSave, onDelete, extra}: {cells: 
 function IconChoice({icon, fallback, onChoose}: {icon: string; fallback: string; onChoose: (icon: string) => void}) {
     const [at, setAt] = useState<{top: number; left: number} | null>(null);
     const t = useT();
-    useEffect(() => {
-        if (!at) return;
-        const close = () => setAt(null);
-        document.addEventListener('click', close);
-        return () => document.removeEventListener('click', close);
-    }, [at]);
+    const root = useOutsideClick<HTMLSpanElement>(!!at, () => setAt(null));
     const open = (b: HTMLElement) => {
         const r = b.getBoundingClientRect(), width = 280, height = 260;
         const start = document.documentElement.dir === 'rtl' ? r.right - width : r.left;
         setAt({top: Math.max(8, Math.min(r.bottom + 4, window.innerHeight - height)), left: Math.max(8, Math.min(start, window.innerWidth - width - 8))});
     };
-    return <>
-        <button type="button" className="icon-choose" title={t('chooseIcon')} aria-label={t('chooseIcon')} onClick={e => open(e.currentTarget)}><Icon name={icon || fallback}/></button>
+    return <span ref={root}>
+        <button type="button" className="icon-choose" title={t('chooseIcon')} aria-label={t('chooseIcon')} onClick={e => at ? setAt(null) : open(e.currentTarget)}><Icon name={icon || fallback}/></button>
         {at && <div className="icon-picker" role="listbox" style={at}>{ICONS.map(name =>
-            <button key={name} type="button" title={name} className={name === icon ? 'selected' : ''} onClick={() => onChoose(name)}><Icon name={name}/></button>)}</div>}
-    </>;
+            <button key={name} type="button" title={name} className={name === icon ? 'selected' : ''} onClick={() => { onChoose(name); setAt(null); }}><Icon name={name}/></button>)}</div>}
+    </span>;
 }
 
 const Head = ({children}: {children: ReactNode}) => <thead><tr>{children}</tr></thead>;
