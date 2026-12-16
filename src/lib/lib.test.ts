@@ -74,7 +74,7 @@ describe('sheet', () => {
         expect(containerCheck('CSQU')).toBeNull();
     });
     it('knows the state of an item', () => {
-        expect([stateOf(0, 5, false), stateOf(2, 5, false), stateOf(5, 5, false), stateOf(5, 5, true), stateOf(6, 5, true)]).toEqual(['none', 'started', 'waiting', 'done', 'over']);
+        expect([stateOf(0, 5, false), stateOf(2, 5, false), stateOf(5, 5, false), stateOf(5, 5, true), stateOf(6, 5, true), stateOf(5, 5, true, true)]).toEqual(['none', 'started', 'waiting', 'done', 'over', 'issue']);
         expect(percent(9, 5)).toBe(100);
     });
     it('draws a barcode only for text it can encode', () => {

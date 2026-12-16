@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v26)
+index.html              page; %BUILD% becomes the release number (v27)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -29,7 +29,7 @@ src/
   actions.ts            everything the app does: sign-in, open, save, count, load, share, offline
   types.ts              data exchanged with the server
   lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, outsideClick.ts, packing.ts
-  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, ApproveDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
+  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, AddLoadDialog, ApproveDialog, IssueDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
                         Photos, Mail, Calc, Guide, Admin, Login, ScrollArrows, ui (shared parts)
   i18n/                 he.json, en.json, ru.json — the same keys in all three
   styles/               material.css, sheet.css, app.css
@@ -79,15 +79,19 @@ changes or removes its row.
 | no type chosen (tap on a card) | Load 1, Load 2 … | as typed |
 
 - A card shows the last four loads, the item window all of them with a delete button and "Count in the Tally Report",
-  which opens the line with the next free cell.
+  which opens the line and the window for its next load.
 - The count is compared with the declared number as it is. 66 cartons against 4 declared packages is "Too many".
 - The pallet number follows the loads: one per load, or the count itself on a PAL line. A number typed by hand stays.
 - **Approval:** 0.9 s after the last change `askApproval` opens `ApproveDialog` for every item that has just become complete; several
   wait in `store.approving`. The pause is needed because "3" may be the beginning of "32", and no button has the focus, so an
   Enter typed after the number approves nothing. "Approve" turns the item green, "Not yet" leaves it at *waiting for approval*.
-  Any other count of the line removes the approval (`setCount`).
-- **"+"** (`addLoadInReport`) counts 1 for types that stand by themselves (PAL, CAGE, CRADLE). For the rest it opens the next
-  free cell, makes it blink and says what to type.
+  Any other count of the line removes the approval (`setCount`). An approved line and card are light green.
+- **Problem:** `IssueButton` opens `IssueDialog` (note required, `PhotoBox` for camera or gallery). `saveIssue` sets `Line.issue`, which
+  wins over every other state in `stateOf`: light orange line and card, no approval popup. `solveIssue` clears it and, if the count is
+  complete, the approval popup comes back. Photos are uploaded at once, also when the window is then cancelled.
+- **"+"** (`openAddLoad`) opens `AddLoadDialog` for every package type: type of the package, how many packages, Add. For PAL, CAGE and
+  CRADLE 1 is filled in; for the rest the number of the last load is only offered, never written by itself. `addLoadInReport`
+  writes the number into the next free cell, which blinks; the message has Undo.
 - **Rows of ten:** every line has its own `counts`, always whole rows of `Form.lane` (10) cells. `inLanes` adds a row when no cell is
   free and removes empty ones. The table draws a further `<tr>` and spans the other cells over it; on a phone
   (`PHONE` in `store.ts`) the line stays one card with more cells.
@@ -167,7 +171,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`26.0.0` → `27.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`27.0.0` → `28.0.0`), build, and commit the result in both projects.
 
 ## Docker
 

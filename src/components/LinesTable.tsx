@@ -1,7 +1,8 @@
 import {memo, useSyncExternalStore} from 'react';
-import {addLoadInReport, editForm, editLine, openDialog, requestApproval} from '../actions';
+import {editForm, editLine, openAddLoad, openDialog, requestApproval} from '../actions';
 import {formula, isFilled, lineTotal, loads, palletsOf, patchLine, setCount, totals, touchLine, type Line} from '../lib/form';
 import {stateOf} from '../lib/sheet';
+import {IssueButton} from './IssueDialog';
 import {get, PHONE, useApp, useT} from '../store';
 import type {PackageType} from '../types';
 import {Icon, useFlash} from './ui';
@@ -50,7 +51,7 @@ const Row = memo(function Row({no, line, spare, types, lane, declared}: {no: num
     const lang = useApp(s => s.lang), closed = useApp(s => s.current?.status === 'CLOSED');
     const t = useT(), total = lineTotal(line), flash = useFlash<HTMLTableCellElement>(total);
     const type = line.packageType, patch = (p: Partial<Line>) => editLine(no, f => patchLine(f, no, p));
-    const lanes = Math.ceil(line.counts.length / lane), state = declared === undefined ? undefined : stateOf(total, declared, line.approved);
+    const lanes = Math.ceil(line.counts.length / lane), state = declared !== undefined ? stateOf(total, declared, line.approved, line.issue) : line.issue ? 'issue' : undefined;
     const row = `${isFilled(line) ? 'filled' : ''} ${spare ? 'spare' : ''} ${no % 2 ? '' : 'alt'}`;
     const cells = (n: number) => Array.from({length: lane}, (_, i) => {
         const c = n * lane + i, v = line.counts[c];
@@ -70,7 +71,7 @@ const Row = memo(function Row({no, line, spare, types, lane, declared}: {no: num
         <td className="marks" rowSpan={lanes} data-label={t('marks')}>
             <input data-f="marks" aria-label={t('marks')} value={line.marks} onChange={e => editLine(no, f => touchLine(patchLine(f, no, {marks: e.target.value}), no, get().settings, false))}/></td>
         {cells(0)}
-        <td className="add" rowSpan={lanes}><button type="button" className="add-load" title={t('addLoad')} aria-label={`${t('addLoad')} ${no}`} tabIndex={-1} onClick={() => addLoadInReport(no)}><span className="msr" aria-hidden="true">add</span></button></td>
+        <td className="add" rowSpan={lanes}><button type="button" className="add-load" title={t('addLoad')} aria-label={`${t('addLoad')} ${no}`} tabIndex={-1} onClick={() => openAddLoad(no)}><span className="msr" aria-hidden="true">add</span></button></td>
         <td className="total" rowSpan={lanes} data-label={t('total')} ref={flash}><span className="tot-calc" dir="ltr">{formula(line)}</span><b className="tot-v">{total}</b>
             {state === 'done' && <span className="tot-ok" role="img" aria-label={t('stDone')} title={t('stDone')}><Icon name="check_circle"/></span>}
             {state === 'waiting' && !closed && <button type="button" className="tot-approve" title={t('approveItem')} aria-label={`${t('approveItem')} ${no}`} onClick={() => requestApproval(no)}><Icon name="check"/></button>}</td>
@@ -78,7 +79,8 @@ const Row = memo(function Row({no, line, spare, types, lane, declared}: {no: num
             <input type="number" min="0" inputMode="numeric" data-f="pallets" aria-label={t('pallets')} className={!line.manualPallets && loads(line).length ? 'auto' : ''}
                    value={palletsOf(line)} onChange={e => editLine(no, f => patchLine(f, no, {pallets: e.target.value, manualPallets: e.target.value !== ''}), true)}/></td>
         <td className="note" rowSpan={lanes} data-label={t('notes')}>
-            <input data-f="note" maxLength={500} dir="auto" aria-label={`${t('notes')} ${no}`} title={line.note} value={line.note} onChange={e => patch({note: e.target.value})}/></td>
+            <div className="note-box"><input data-f="note" maxLength={500} dir="auto" aria-label={`${t('notes')} ${no}`} title={line.note} value={line.note} onChange={e => patch({note: e.target.value})}/>
+                {(closed ? line.issue : isFilled(line)) && <IssueButton line={no} className="note-issue"/>}</div></td>
     </tr>
-        {Array.from({length: lanes - 1}, (_, n) => <tr key={n} data-line={no} className={`${row} lane`}>{cells(n + 1)}</tr>)}</>;
+        {Array.from({length: lanes - 1}, (_, n) => <tr key={n} data-line={no} data-state={state} className={`${row} lane`}>{cells(n + 1)}</tr>)}</>;
 });

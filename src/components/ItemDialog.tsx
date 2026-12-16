@@ -1,9 +1,10 @@
 import {useEffect, useState} from 'react';
-import {closeDialog, countInReport, requestApproval, setItemDamage, setItemNote, setItemType, stepItem} from '../actions';
+import {closeDialog, countInReport, openIssue, requestApproval, setItemDamage, setItemNote, setItemType, stepItem} from '../actions';
 import {lineTotal, loads, palletsOf} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf} from '../lib/sheet';
 import {useApp, useReadonly, useT} from '../store';
 import {typeName} from './LinesTable';
+import {IssueButton} from './IssueDialog';
 import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
 import {Barcode, Icon, IconButton, Modal} from './ui';
@@ -20,7 +21,7 @@ export function ItemDialog() {
     const item = items.find(i => i.lineNo === no);
     if (!item) return null;
 
-    const count = loads(line).length, actual = lineTotal(line), state = stateOf(actual, item.declared, line.approved), left = item.declared - actual, [label, icon] = ITEM_STATES[state];
+    const count = loads(line).length, actual = lineTotal(line), state = stateOf(actual, item.declared, line.approved, line.issue), left = item.declared - actual, [label, icon] = ITEM_STATES[state];
     const keepDamage = () => { if (damage.trim() !== saved) setItemDamage(no, damage.trim()); };
     const keepNote = () => { if (note.trim() !== line.note) setItemNote(no, note.trim()); };
     const leave = (then: () => void) => { keepDamage(); keepNote(); then(); };
@@ -45,6 +46,7 @@ export function ItemDialog() {
             </div>
             {!readonly && state === 'waiting' && <div className="it-add"><button type="button" className="btn approve-btn" onClick={() => leave(() => requestApproval(no))}>
                 <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
+            {(!readonly || line.issue) && <div className="it-add"><IssueButton line={no} className={`btn ${line.issue || state === 'over' ? 'issue-btn' : 'outlined'}`} open={n => leave(() => openIssue(n))}/></div>}
             <h3><Icon name="forklift"/><span>{t('loadsTitle')}</span><span className="spacer"/>{count > 0 && <small>{t('palletsNow', palletsOf(line))}</small>}</h3>
             {count ? <Loads line={no}/> : <span className="hint">{t('noLoads')}</span>}
             {!readonly && <div className="it-add"><button type="button" className="btn filled" onClick={() => leave(() => countInReport(no))}><Icon name="assignment"/> <span>{t('countInReport')}</span></button></div>}

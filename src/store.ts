@@ -5,7 +5,7 @@ import type {ItemState} from './lib/sheet';
 import {readJson} from './lib/storage';
 import type {Directory, MailContact, OutboxItem, Photo, Report, ReportSummary, Settings, User} from './types';
 
-export type Dialog = 'item' | 'load' | 'admin' | 'mail' | 'calc' | 'guide';
+export type Dialog = 'item' | 'addLoad' | 'issue' | 'load' | 'admin' | 'mail' | 'calc' | 'guide';
 export type AdminTab = 'employees' | 'roles' | 'types' | 'contacts' | 'users';
 export type SaveState = 'savingNow' | 'savedNow' | 'savedHere';
 export interface Snack { id: number; text: string; error: boolean; done?: boolean; action?: {label: string; run: () => void} }

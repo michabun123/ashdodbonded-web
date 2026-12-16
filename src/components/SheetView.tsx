@@ -5,6 +5,7 @@ import {lineTotal} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf, type ItemState} from '../lib/sheet';
 import {set, useApp, useReadonly, useT} from '../store';
 import type {Sheet, SheetDocument, SheetItem} from '../types';
+import {IssueButton} from './IssueDialog';
 import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
 import {Barcode, Icon, useFlash} from './ui';
@@ -20,7 +21,7 @@ export function SheetView() {
     const readonly = useReadonly(), t = useT();
     const items = sheet.items.map(item => {
         const actual = lineTotal(lines[item.lineNo - 1]);
-        return {item, actual, state: stateOf(actual, item.declared, lines[item.lineNo - 1].approved)};
+        return {item, actual, state: stateOf(actual, item.declared, lines[item.lineNo - 1].approved, lines[item.lineNo - 1].issue)};
     });
     const sum = (f: (i: typeof items[number]) => number) => items.reduce((a, i) => a + f(i), 0);
     const declared = sum(i => i.item.declared), counted = sum(i => i.actual), left = sum(i => Math.max(0, i.item.declared - i.actual));
@@ -52,7 +53,7 @@ export function SheetView() {
         </div>}
         <div className="state-filters">
             {([['all', items.length, 'all', 'apps'], ...(Object.keys(ITEM_STATES) as ItemState[]).map(k => [k, amount(k), ...ITEM_STATES[k]])] as ['all' | ItemState, number, string, string][])
-                .filter(([k, n]) => k !== 'over' && k !== 'waiting' || n)
+                .filter(([k, n]) => k !== 'over' && k !== 'waiting' && k !== 'issue' || n)
                 .map(([k, n, label, icon]) => <button key={k} type="button" data-filter={k} aria-pressed={filter === k} onClick={() => set({filter: k})}><Icon name={icon}/>{t(label)}<b>{n}</b></button>)}
         </div>
         <div className="item-cards">
@@ -92,7 +93,9 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
         {!readonly && actual < item.declared && <div className="ic-quick">
             <button type="button" className="q-one" title={t('countOne')} aria-label={`${t('countOne')}: ${name}`} onClick={() => countItem(item.lineNo, 1)}><Icon name="add"/>1</button>
             <button type="button" className="q-all" aria-label={`${t('countRest')}: ${name}`} onClick={() => countRest(item.lineNo)}><Icon name="done_all"/><span>{t('countRest')}</span></button>
+            <IssueButton line={item.lineNo} className="q-issue"/>
         </div>}
+        {!readonly && (state === 'over' || state === 'issue' && actual >= item.declared) && <div className="ic-approve"><IssueButton line={item.lineNo} className="btn issue-btn"/></div>}
         {!readonly && state === 'waiting' && <div className="ic-approve"><button type="button" className="btn approve-btn" aria-label={`${t('approveItem')}: ${name}`} onClick={() => requestApproval(item.lineNo)}>
             <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
     </article>;

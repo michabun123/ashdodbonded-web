@@ -14,8 +14,8 @@ export type TextField = typeof TEXT_FIELDS[number];
 export type YesNoField = typeof YES_NO[number];
 const NUMERIC = new Set<string>(['pageNumber', 'pageCount']);
 
-/** counts: whole lanes of Form.lane cells. approved: an employee confirmed that the item is complete. */
-export interface Line { packageType: string; marks: string; counts: string[]; pallets: string; manualPallets: boolean; note: string; approved: boolean }
+/** counts: whole lanes of Form.lane cells. approved: an employee confirmed that the item is complete. issue: a problem was recorded, the note says what it is. */
+export interface Line { packageType: string; marks: string; counts: string[]; pallets: string; manualPallets: boolean; note: string; approved: boolean; issue: boolean }
 export interface Remark { key: number; lineNo: string; damage: string; quantity: string; keep: boolean }
 export interface Form {
     direction: 'IMPORT' | 'EXPORT'; text: Record<TextField, string>; yesNo: Record<YesNoField, '' | 'true' | 'false'>;
@@ -33,7 +33,7 @@ export const newRemark = (lineNo: number, data: Partial<RemarkData> = {}, keep =
 // ---------------------------------------------------------------- reading values
 export const loads = (l: Line) => l.counts.flatMap((v, column) => v === '' ? [] : [{column, qty: Number(v) || 0}]);
 export const lineTotal = (l: Line) => loads(l).reduce((s, c) => s + c.qty, 0);
-export const isFilled = (l: Line) => l.marks.trim() !== '' || l.note.trim() !== '' || l.counts.some(v => v !== '');
+export const isFilled = (l: Line) => l.marks.trim() !== '' || l.note.trim() !== '' || l.issue || l.counts.some(v => v !== '');
 /** One pallet / cage per load, unless typed by hand. */
 export const palletsOf = (l: Line) => l.manualPallets ? l.pallets : String(loads(l).length || '');
 
@@ -52,7 +52,7 @@ export function formula(l: Line): string {
 }
 
 // ---------------------------------------------------------------- changes
-const blankLine = (lane: number): Line => ({packageType: '', marks: '', counts: Array(lane).fill(''), pallets: '', manualPallets: false, note: '', approved: false});
+const blankLine = (lane: number): Line => ({packageType: '', marks: '', counts: Array(lane).fill(''), pallets: '', manualPallets: false, note: '', approved: false, issue: false});
 /** Every line has its own lanes: as many as its loads need, and one more as soon as no cell is free (up to the maximum). */
 function inLanes(counts: string[], lane: number, max: number): string[] {
     const used = counts.findLastIndex(v => v !== '') + 1;
@@ -108,6 +108,7 @@ export function toForm(data: Partial<ReportBody> | null, s: Settings, storekeepe
         line.counts = inLanes((l.counts ?? []).map(v => v == null ? '' : String(v)), lane, s.maxColumns);
         line.note = l.note ?? '';
         line.approved = l.approved === true;
+        line.issue = l.issue === true;
         line.pallets = l.pallets == null ? '' : String(l.pallets);
         line.manualPallets = l.pallets != null && l.pallets !== loads(line).length;
         return line;
@@ -128,7 +129,7 @@ export function toBody(f: Form): ReportBody {
     body.lines = f.lines.flatMap((l, i) => isFilled(l) ? [{
         lineNo: i + 1, packageType: l.packageType || null, marks: l.marks || null,
         counts: l.counts.map(v => v === '' ? null : Number(v)), pallets: palletsOf(l) === '' ? null : Number(palletsOf(l)),
-        note: l.note.trim() || null, approved: l.approved
+        note: l.note.trim() || null, approved: l.approved, issue: l.issue
     }] : []);
     body.remarks = f.remarks.filter(r => r.damage || r.quantity)
         .map(r => ({lineNo: Number(r.lineNo) || 1, damageRemark: r.damage || null, quantityRemark: r.quantity || null}));

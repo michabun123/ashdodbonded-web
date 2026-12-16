@@ -214,6 +214,32 @@ it('asks to approve a complete item, but not while a number is being typed', () 
     } finally { vi.useRealTimers(); }
 });
 
+it('a problem needs a note, marks the line and blocks the approval until it is solved', async () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    const row = () => document.querySelector<HTMLElement>('#linesBody [data-line="1"]')!;
+    type(1, 0, '3');                                              // 3 of 4
+    fireEvent.click(row().querySelector('.note-issue')!);
+    const popup = () => document.querySelector('.dialog.issue');
+    expect(popup()!.textContent).toContain('1 missing');
+    expect(popup()!.querySelectorAll('.photo-acts button')).toHaveLength(2);        // camera, or a picture from the device
+    fireEvent.click(popup()!.querySelector('[type=submit]')!);
+    expect(popup()!.querySelector('[role=alert]')).not.toBeNull();
+    fireEvent.change(document.querySelector('#isNote')!, {target: {value: ' one is missing '}});
+    fireEvent.click(popup()!.querySelector('[type=submit]')!);
+    expect(popup()).toBeNull();
+    expect(row().dataset.state).toBe('issue');
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, note: 'one is missing', issue: true, approved: false}]});
+    type(1, 0, '4');                                              // found, but the problem is still open
+    expect(row().dataset.state).toBe('issue');
+    fireEvent.click(row().querySelector('.note-issue')!);
+    fireEvent.click(screen.getByRole('button', {name: /Problem solved/}));
+    expect(row().dataset.state).toBe('waiting');
+    expect(get().form.lines[0].note).toBe('one is missing');
+    await act(flushSave);
+});
+
 it('a pallet number typed by hand stays', async () => {
     openSheet();
     act(() => set({view: 'report'}));
@@ -233,24 +259,40 @@ it('the item window lists the loads, removes one and leads to the line of the re
     fireEvent.click(document.querySelector('.dialog.item .load-line .danger')!);
     expect(document.querySelectorAll('.dialog.item .load-line')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', {name: /Count in the Tally Report/}));
-    expect(get()).toMatchObject({dialog: null, view: 'report'});
-    await waitFor(() => expect((document.activeElement as HTMLElement).dataset.c).toBe('0'));
+    expect(get().view).toBe('report');
+    await waitFor(() => expect(get()).toMatchObject({dialog: 'addLoad', openLine: 1}));
     await act(flushSave);
 });
 
-it('+ counts one pallet at once, and opens the next cell for cartons without inventing a number', () => {
+it('+ asks how many packages the load has and adds it to the line', async () => {
     openSheet();
     act(() => set({view: 'report'}));
     const plus = (line: number) => fireEvent.click(document.querySelector(`#linesBody [data-line="${line}"] .add-load`)!);
-    chosen(1, 'PAL');
+    const popup = () => document.querySelector('.add-load-dialog');
+    const qty = () => document.querySelector<HTMLInputElement>('#alQty')!;
+    const submit = () => popup()!.querySelector<HTMLButtonElement>('[type=submit]')!;
     plus(1);
-    plus(1);
-    expect(get().form.lines[0].counts.slice(0, 3)).toEqual(['1', '1', '']);
-    chosen(2, 'CTN');
+    fireEvent.click(submit());                                    // too early: it says what is missing, nothing is guessed
+    expect(popup()!.querySelector('[role=alert]')!.textContent).toContain('Choose how it is packed');
+    fireEvent.click(screen.getByRole('button', {name: 'Pallet'}));
+    expect(qty().value).toBe('1');
+    fireEvent.click(submit());
+    expect(popup()).toBeNull();
+    expect(get().form.lines[0]).toMatchObject({packageType: 'PAL', counts: ['1', ...Array(9).fill('')]});
     plus(2);
-    expect(get().form.lines[1].counts[0]).toBe('');
-    expect((document.activeElement as HTMLInputElement).getAttribute('aria-label')).toBe('2.1');
-    expect(get().snack!.text).toBe('Line 2, load 1: type how many packages');
+    fireEvent.click(screen.getByRole('button', {name: 'Carton'}));
+    expect(qty().value).toBe('');
+    fireEvent.change(qty(), {target: {value: '32'}});
+    fireEvent.submit(popup()!.querySelector('form')!);
+    plus(2);
+    fireEvent.click(screen.getByRole('button', {name: /Same as the last load: 32/}));
+    fireEvent.click(screen.getByRole('button', {name: '+1'}));
+    fireEvent.click(submit());
+    expect(get().form.lines[1].counts.slice(0, 3)).toEqual(['32', '33', '']);
+    fireEvent.click(screen.getByRole('button', {name: 'Undo'}));
+    expect(get().form.lines[1].counts.slice(0, 3)).toEqual(['32', '', '']);
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, packageType: 'PAL'}, {lineNo: 2, packageType: 'CTN'}]});
 });
 
 it('the tenth load opens a second row of ten under its own line only', async () => {

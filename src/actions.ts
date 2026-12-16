@@ -4,7 +4,7 @@ import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
 import {addLoad, freeColumn, lineTotal, patchLine, setCount, setDamage, toBody, toForm, touchLine, type Form} from './lib/form';
-import {keepPallets, removeOneLoad, standsAlone} from './lib/packing';
+import {keepPallets, removeOneLoad} from './lib/packing';
 import {goodsName, liveProgress} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
@@ -263,41 +263,40 @@ export function editLine(line: number, change: (f: Form) => Form, palletsByHand 
     const follow = (f: Form) => palletsByHand ? change(f) : keepPallets(f, change(f), line);
     if (get().current?.sheet) editItem(follow); else editForm(follow);
 }
-/** From an item to its line in the Tally Report, with the next free cell open for the count. */
+/** From an item to its line in the Tally Report, with the window for the next load open. */
 export function countInReport(line: number) {
     set({dialog: null, view: 'report'});
     setTimeout(() => {
         document.querySelector(`#linesBody [data-line="${line}"]`)?.scrollIntoView({block: 'center'});
-        openCell(line);
+        openAddLoad(line);
     });
 }
 
-/**
- * "+" on a line of the report. A pallet, cage or cradle is one package, so it is counted at once. What lies on a pallet has
- * to be counted by a person: the next cell opens, blinks and says what to type; no number is ever invented.
- */
-export function addLoadInReport(line: number) {
+/** "+" on a line of the report: a window asks how many packages this load has. The same for every package type. */
+export function openAddLoad(line: number) {
     if (isClosed()) return;
-    const {form, settings} = get(), column = freeColumn(form, line);
-    if (column >= 0 && standsAlone(form.lines[line - 1].packageType)) {
-        flushSync(() => editLine(line, f => touchLine(setCount(f, line, column, '1', settings), line, settings)));
-        showCell(line, column);
-    } else openCell(line);
+    if (freeColumn(get().form, line) < 0) return snack(tr('tooManyLoads'), true);
+    set({dialog: 'addLoad', openLine: line});
 }
-function openCell(line: number) {
-    const {form, settings} = get(), column = freeColumn(form, line);
-    if (isClosed()) return;
-    if (column < 0) return snack(tr('tooManyLoads'), true);
-    flushSync(() => editForm(f => touchLine(f, line, settings)));
+/** The answer of that window: written into the next free cell, which is then shown. */
+export function addLoadInReport(line: number, packageType: string, qty: number) {
+    const {form, settings, current} = get(), column = freeColumn(form, line);
+    if (column < 0 || !(qty > 0) || isClosed()) return;
+    flushSync(() => {
+        set({dialog: null});
+        editLine(line, f => touchLine(setCount(patchLine(f, line, {packageType}), line, column, String(qty), settings), line, settings));
+    });
     showCell(line, column);
-    snack(tr('typeLoad', line, column + 1));
+    const report = current?.id;
+    snack(tr('countedN', line, qty), false, {label: tr('undo'), run: () => {
+        set({snack: null});
+        if (get().current?.id === report && get().form.lines[line - 1].counts[column] === String(qty)) removeLoad(line, column);
+    }});
 }
 function showCell(line: number, column: number) {
     const cell = document.querySelector<HTMLInputElement>(`#linesBody [data-line="${line}"] [data-c="${column}"]`);
     if (!cell) return;
     cell.scrollIntoView({block: 'nearest', inline: 'center'});
-    cell.focus();
-    cell.select();
     cell.classList.remove('flash');
     void cell.offsetWidth;                                        // restart the animation
     cell.classList.add('flash');
@@ -332,6 +331,25 @@ export function approveItem(line: number) {
     const is = liveProgress(items, get().form);
     if (is.completedItems === is.items) snack(tr('allDone'), false, {label: tr('toReport'), run: () => set({snack: null, dialog: null, view: 'report'})}, true);
     else snack(tr('itemDone', goodsName(item)), false, undefined, true);
+}
+/** The window for a problem with an item: missing, less or more than declared, damaged. */
+export function openIssue(line: number) {
+    leaveApproval(line);
+    set({dialog: 'issue', openLine: line});
+}
+/** The problem is recorded with its note: the item is marked in its own colour and is not approved. */
+export function saveIssue(line: number, note: string) {
+    if (isClosed()) return;
+    set({dialog: null});
+    editLine(line, f => patchLine(f, line, {note, issue: true, approved: false}));
+    snack(tr('issueSaved', line));
+}
+/** The item goes back to what its count says; a complete one is offered for approval. The note and the photos stay. */
+export function solveIssue(line: number, note: string) {
+    if (isClosed()) return;
+    set({dialog: null});
+    editLine(line, f => patchLine(f, line, {note, issue: false}));
+    snack(tr('issueSolved', line));
 }
 export const setItemNote = (line: number, note: string) => editItem(f => patchLine(f, line, {note}));
 export const removeLoad = (line: number, column: number) => editItem(f => removeOneLoad(f, line, column, get().settings));

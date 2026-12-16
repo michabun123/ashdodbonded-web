@@ -1,9 +1,11 @@
 import {openDialog} from './actions';
+import {AddLoadDialog} from './components/AddLoadDialog';
 import {Admin} from './components/Admin';
 import {ApproveDialog} from './components/ApproveDialog';
 import {CalcDialog, useCalcTarget} from './components/Calc';
 import {Drawer} from './components/Drawer';
 import {GuideDialog} from './components/Guide';
+import {IssueDialog} from './components/IssueDialog';
 import {ItemDialog} from './components/ItemDialog';
 import {LoadDialog} from './components/LoadDialog';
 import {Login} from './components/Login';
@@ -31,6 +33,8 @@ export function App() {
         </div>
         <ScrollArrows/>
         {dialog === 'item' && <ItemDialog/>}
+        {dialog === 'addLoad' && <AddLoadDialog/>}
+        {dialog === 'issue' && <IssueDialog/>}
         {dialog === 'load' && <LoadDialog/>}
         {dialog === 'admin' && <Admin/>}
         {dialog === 'mail' && <MailDialog/>}

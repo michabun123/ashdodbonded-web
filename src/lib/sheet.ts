@@ -1,11 +1,11 @@
 import type {ReportSummary, SheetItem} from '../types';
 import {lineTotal, type Form} from './form';
 
-/** waiting = the count is complete, an employee has not approved it yet. */
-export type ItemState = 'none' | 'started' | 'waiting' | 'done' | 'over';
+/** waiting = the count is complete, an employee has not approved it yet. issue = an employee recorded a problem, whatever the count is. */
+export type ItemState = 'none' | 'started' | 'waiting' | 'done' | 'over' | 'issue';
 /** State -> text key and icon. Colour is never the only sign. */
 export const ITEM_STATES: Record<ItemState, [string, string]> = {none: ['stNone', 'radio_button_unchecked'], started: ['stStarted', 'pending'],
-    waiting: ['stWaiting', 'pending_actions'], done: ['stDone', 'check_circle'], over: ['stOver', 'error']};
+    waiting: ['stWaiting', 'pending_actions'], done: ['stDone', 'check_circle'], over: ['stOver', 'error'], issue: ['stIssue', 'report_problem']};
 
 const GOODS_ICONS: [RegExp, string][] = [[/furn|chair|table|sofa/i, 'chair'], [/pizza|oven/i, 'local_pizza'], [/pipe|tube/i, 'plumbing'],
     [/valve|cylinder/i, 'valve'], [/crate|plast/i, 'deployed_code'], [/cloth|textil|shoe|garment/i, 'apparel'], [/food|drink|wine|beer/i, 'restaurant'],
@@ -15,7 +15,7 @@ const GOODS_ICONS: [RegExp, string][] = [[/furn|chair|table|sofa/i, 'chair'], [/
 
 export const num = (n: unknown, digits = 0) => Number(n ?? 0).toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: 3});
 export const percent = (a: number, b: number) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
-export const stateOf = (actual: number, declared: number, approved: boolean): ItemState => actual > declared ? 'over' : actual === declared ? approved ? 'done' : 'waiting' : actual > 0 ? 'started' : 'none';
+export const stateOf = (actual: number, declared: number, approved: boolean, issue = false): ItemState => issue ? 'issue' : actual > declared ? 'over' : actual === declared ? approved ? 'done' : 'waiting' : actual > 0 ? 'started' : 'none';
 export const goodsName = (i: SheetItem) => (i.goods ?? '').replace(/^\s*STC\s*[;:,]\s*/i, '') || i.consignee || i.marks || `#${i.lineNo}`;
 export const goodsIcon = (i: SheetItem) => GOODS_ICONS.find(([re]) => re.test(i.goods ?? ''))?.[1] ?? 'package_2';
 
@@ -36,7 +36,7 @@ export const parseNumber = (v: string) => { const s = v.replace(/[,\s]/g, ''); r
 
 /** Progress of the open container from the numbers on the screen, with the same rules as the server's list. waiting = lines to approve. */
 export function liveProgress(items: SheetItem[], f: Form) {
-    const actual = items.map(i => lineTotal(f.lines[i.lineNo - 1])), states = items.map((i, n) => stateOf(actual[n], i.declared, f.lines[i.lineNo - 1].approved));
+    const actual = items.map(i => lineTotal(f.lines[i.lineNo - 1])), states = items.map((i, n) => stateOf(actual[n], i.declared, f.lines[i.lineNo - 1].approved, f.lines[i.lineNo - 1].issue));
     return {items: items.length, completedItems: states.filter(s => s === 'done').length, declared: items.reduce((s, i) => s + i.declared, 0), actual: actual.reduce((a, b) => a + b, 0),
         waiting: items.filter((_, n) => states[n] === 'waiting').map(i => i.lineNo)};
 }
