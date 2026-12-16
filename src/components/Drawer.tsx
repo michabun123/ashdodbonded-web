@@ -1,6 +1,6 @@
 import {useEffect} from 'react';
 import {closeDrawerOnMobile, dropLocal, importReportFile, newReport, openAdmin, openDialog, openLocal, openReport, removeReport, search, sendLocal, syncOutbox} from '../actions';
-import {percent, reportState} from '../lib/sheet';
+import {liveProgress, percent, reportState} from '../lib/sheet';
 import {NARROW, set, tr, useApp, useT} from '../store';
 import type {OutboxItem, ReportSummary} from '../types';
 import {Icon, IconButton, useFilePicker} from './ui';
@@ -42,13 +42,16 @@ export function Drawer() {
 
 function Container({container, list}: {container: string; list: ReportSummary[]}) {
     const openId = useApp(s => s.localId ? null : s.current?.id), view = useApp(s => s.view);
+    const current = useApp(s => list.some(r => r.id === s.current?.id) ? s.current : null), form = useApp(s => list.some(r => r.id === s.current?.id) ? s.form : null);
     const t = useT(), first = list[0], out = first.direction === 'EXPORT';
     const active = (id: number, v: string) => openId === id && view === v ? 'active' : '';
     return <li className="box">
         <div className="box-head"><span className={`avatar ${out ? 'export' : ''}`}><Icon name={out ? 'north_east' : 'south_west'}/></span>
             <span className="l1" dir="ltr">{container}</span><span className="l2">{[t(out ? 'export' : 'import'), first.vesselName, first.customer].filter(Boolean).join(' · ')}</span></div>
         {list.map(r => {
-            const s = r.sheet, state = reportState(r);
+            // the open container follows every count at once, the others come from the server
+            const live = r.id === current?.id && current.sheet && form && liveProgress(current.sheet.items, form);
+            const s = live || r.sheet, state = reportState({status: r.status, sheet: s});
             return <section key={r.id} className={`visit ${openId === r.id ? 'current' : ''}`} data-state={state}>
                 {openId === r.id && <div className="visit-now"><i className="pulse"/>{t('workingNow')}</div>}
                 <div className="visit-head"><span className="visit-state"><Icon name={STATE_ICON[state]}/>{t(STATE_TEXT[state])}</span><span className="visit-date" dir="ltr">{r.unloadingDate}</span>

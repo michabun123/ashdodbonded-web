@@ -5,6 +5,7 @@ import {lineTotal} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf, type ItemState} from '../lib/sheet';
 import {set, useApp, useReadonly, useT} from '../store';
 import type {Sheet, SheetDocument, SheetItem} from '../types';
+import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
 import {Barcode, Icon, useFlash} from './ui';
 
@@ -81,6 +82,7 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
                 <span className="ic-state"><Icon name={icon}/><span className="l">{t(label)}</span></span>
             </span>
             <span className="bar"><i style={{width: `${percent(actual, item.declared)}%`}}/></span>
+            <Loads line={item.lineNo} last={4}/>
             <span className="ic-meta">
                 <span><Icon name="weight"/>{num(item.weightKg)} kg</span><span><Icon name="deployed_code"/>{num(item.volumeM3, 2)} m³</span>
                 {shots > 0 && <span className="ic-photos"><Icon name="photo_camera"/><b>{shots}</b></span>}
@@ -93,7 +95,7 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
     </article>;
 }
 
-function SaveBadge() {
+export function SaveBadge() {
     const state = useApp(s => s.saveState);
     const t = useT();
     return <span className="save-state" role="status" data-key={state ?? ''} hidden={!state}>{state && <><Icon name={SAVE_ICONS[state]}/>{t(state)}</>}</span>;

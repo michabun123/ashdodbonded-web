@@ -1,4 +1,5 @@
 import type {ReportSummary, SheetItem} from '../types';
+import {lineTotal, type Form} from './form';
 
 export type ItemState = 'none' | 'started' | 'done' | 'over';
 /** State -> text key and icon. Colour is never the only sign. */
@@ -31,6 +32,12 @@ export function containerCheck(text: string): boolean | null {
 }
 
 export const parseNumber = (v: string) => { const s = v.replace(/[,\s]/g, ''); return s === '' ? null : Number(s); };
+
+/** Progress of the open container from the numbers on the screen, with the same rules as the server's list. done = complete lines. */
+export function liveProgress(items: SheetItem[], f: Form) {
+    const actual = items.map(i => lineTotal(f.lines[i.lineNo - 1])), done = items.filter((i, n) => actual[n] === i.declared).map(i => i.lineNo);
+    return {items: items.length, completedItems: done.length, declared: items.reduce((s, i) => s + i.declared, 0), actual: actual.reduce((a, b) => a + b, 0), done};
+}
 
 /** State of a container in the side list. "ready" = everything is counted, but the report is still open. */
 export function reportState(r: Pick<ReportSummary, 'status' | 'sheet'>): 'none' | 'started' | 'ready' | 'done' {

@@ -5,6 +5,7 @@ import {useApp, useReadonly, useT} from '../store';
 import {LinesTable} from './LinesTable';
 import {People} from './People';
 import {Remarks} from './Remarks';
+import {SaveBadge} from './SheetView';
 import {Field, Icon, Segmented, useFlash} from './ui';
 
 const SIZES = ["20'", "40'", "40' HC", "45'"];
@@ -98,6 +99,7 @@ function Packages() {
         <CardHead icon="inventory_2" title={t('packages')}>
             <span className="hint">{t('packagesHint')}</span>
             <span className="spacer"/>
+            <SaveBadge/>
             <button type="button" className="guide-btn" onClick={() => openDialog('guide')}><Icon name="school"/><span>{t('guideButton')}</span></button>
             <span className="chip draft">{loadCount} {t('loads')}</span>
         </CardHead>

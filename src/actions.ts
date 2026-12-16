@@ -3,8 +3,8 @@ import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
 import {addLoad, lineTotal, patchLine, setDamage, toBody, toForm, type Form} from './lib/form';
-import {addPackings, keepPallets, packingText, removeOneLoad, removePart, type Packing} from './lib/packing';
-import {goodsName} from './lib/sheet';
+import {keepPallets, removeOneLoad} from './lib/packing';
+import {goodsName, liveProgress} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
 import type {Employee, JobRole, MailContact, OutboxItem, Photo, Report, ReportBody, ReportSummary, Settings, SheetDraft, User} from './types';
@@ -12,9 +12,9 @@ import type {Employee, JobRole, MailContact, OutboxItem, Photo, Report, ReportBo
 // ---------------------------------------------------------------- messages, language, panels
 let snackTimer: ReturnType<typeof setTimeout>;
 let snackId = 0;
-export function snack(text: string, error = false, action?: Snack['action']) {
+export function snack(text: string, error = false, action?: Snack['action'], done = false) {
     clearTimeout(snackTimer);
-    set({snack: {id: ++snackId, text, error, action}});
+    set({snack: {id: ++snackId, text, error, action, done}});
     snackTimer = setTimeout(() => set({snack: null}), action ? 5000 : 3500);
 }
 export const fail = (e: unknown) => snack(messageOf(e), true);
@@ -217,7 +217,7 @@ export async function findOpenReport(container: string): Promise<ReportSummary |
     return [...page.content, ...get().reports].find(r => r.status !== 'CLOSED' && same(r.containerNumber) === same(container));
 }
 
-// ---------------------------------------------------------------- counting on the Sheet Tally (saved without a button)
+// ---------------------------------------------------------------- counting (saved without a button when there is a Sheet Tally)
 const itemAt = (line: number) => get().current?.sheet?.items.find(i => i.lineNo === line);
 
 export function countItem(line: number, qty: number) {
@@ -228,6 +228,7 @@ export function countItem(line: number, qty: number) {
     if (!counted) return snack(tr('tooManyLoads'), true);
     set({form: keepPallets(form, counted.form, line)});
     queueSave();
+    announceDone(form);
     if (navigator.userActivation?.isActive) navigator.vibrate?.(15);
     const report = current!.id;
     snack(tr('countedN', line, qty), false, {label: tr('undo'), run: () => {
@@ -240,31 +241,48 @@ export const countRest = (line: number) => {
     if (item) countItem(line, item.declared - lineTotal(get().form.lines[line - 1]));
 };
 /** A change made on a Sheet Tally card or in its popup: applied and saved by itself. */
-function editItem(change: (f: Form) => Form) { editForm(change); queueSave(); }
+function editItem(change: (f: Form) => Form) {
+    const before = get().form;
+    editForm(change);
+    queueSave();
+    announceDone(before);
+}
+/** A change of one line in the table of the Tally Report. With a Sheet Tally behind it the item follows and it is saved by itself. */
+export function editLine(line: number, change: (f: Form) => Form, palletsByHand = false) {
+    const follow = (f: Form) => palletsByHand ? change(f) : keepPallets(f, change(f), line);
+    if (get().current?.sheet) editItem(follow); else editForm(follow);
+}
+/** From an item to its line in the Tally Report, with the next free cell open for the count. */
+export function countInReport(line: number) {
+    set({dialog: null, view: 'report'});
+    setTimeout(() => {
+        const row = document.querySelector(`#linesBody [data-line="${line}"]`);
+        row?.scrollIntoView({block: 'center'});
+        row?.querySelector<HTMLButtonElement>('.add-load')?.click();
+    });
+}
+
+let doneTimer: ReturnType<typeof setTimeout>;
+let countedBefore: {id: number; form: Form} | null = null;
+/** Says that an item, or the whole container, is complete. Waits for a pause: "3" may be the beginning of "32". */
+function announceDone(before: Form) {
+    const {current} = get();
+    if (!current?.sheet || isClosed()) return;
+    if (countedBefore?.id !== current.id) countedBefore = {id: current.id, form: before};
+    clearTimeout(doneTimer);
+    doneTimer = setTimeout(() => {
+        const {current: now, form, snack: shown} = get(), from = countedBefore;
+        countedBefore = null;
+        if (!from || !now?.sheet || now.id !== from.id) return;
+        const items = now.sheet.items, was = liveProgress(items, from.form), is = liveProgress(items, form);
+        const fresh = items.filter(i => is.done.includes(i.lineNo) && !was.done.includes(i.lineNo));
+        if (!fresh.length) return;
+        if (is.completedItems === is.items) snack(tr('allDone'), false, {label: tr('toReport'), run: () => set({snack: null, dialog: null, view: 'report'})}, true);
+        else snack(tr('itemDone', fresh.map(goodsName).join(', ')), false, shown?.action, true);      // "undo" of the last tap stays
+    }, 900);
+}
 export const removeLoad = (line: number, column: number) => editItem(f => removeOneLoad(f, line, column, get().settings));
 export const setItemType = (line: number, packageType: string) => editItem(f => keepPallets(f, patchLine(f, line, {packageType}), line));
-export const removePacking = (line: number, text: string) => editItem(f => removePart(f, line, text, get().settings));
-/** Everything filled in the table of the item window: packages of any type, loose or on pallets. */
-export function packItems(line: number, all: Packing[]): boolean {
-    const {form, settings} = get(), item = itemAt(line);
-    if (!item || isClosed() || !all.length) return false;
-    const packed = addPackings(form, line, all, item.marks || goodsName(item), settings);
-    if (!packed) { snack(tr('tooManyLoads'), true); return false; }
-    set({form: packed});
-    queueSave();
-    snack(tr('packed', line, all.map(packingText).join(' + ')), false,
-        {label: tr('undo'), run: () => { set({snack: null}); if (get().form === packed) { set({form}); queueSave(); } }});
-    return true;
-}
-/** A package type that is not in the list yet (administrators). */
-export async function addPackageType(code: string, name: string): Promise<string | null> {
-    try {
-        const type = await api<{code: string}>('/api/v1/package-types', 'POST', {code: code.trim().toUpperCase(), name: name.trim() || null, icon: 'package_2', active: true});
-        await refreshSettings();
-        snack(tr('ptSaved'));
-        return type.code;
-    } catch (e) { fail(e); return null; }
-}
 export const setItemDamage = (line: number, text: string) => editItem(f => setDamage(f, line, text));
 export function stepItem(by: number) {
     const lines = get().current?.sheet?.items.map(i => i.lineNo) ?? [];

@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v24)
+index.html              page; %BUILD% becomes the release number (v25)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -29,7 +29,7 @@ src/
   actions.ts            everything the app does: sign-in, open, save, count, load, share, offline
   types.ts              data exchanged with the server
   lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, outsideClick.ts, packing.ts
-  components/           TopBar, Drawer, SheetView, ItemDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
+  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
                         Photos, Mail, Calc, Guide, Admin, Login, ScrollArrows, ui (shared parts)
   i18n/                 he.json, en.json, ru.json — the same keys in all three
   styles/               material.css, sheet.css, app.css
@@ -41,7 +41,7 @@ src/
 - **One number, two documents.** Item N of the Sheet Tally is line N of the Tally Report, and the count is stored only in
   the report line. A tap on a card and a number typed in the table change the same value, so nothing has to be synchronised.
 - **Pure form model.** `lib/form.ts` changes the report with plain functions. Easy to test, and no rule lives in a screen.
-- **Saving without a button** on the Sheet Tally: 0.5 s after the last tap, one request at a time, so an older count never
+- **Saving without a button** on the Sheet Tally, and in the line table of a Tally Report that has a Sheet Tally: 0.5 s after the last tap, one request at a time, so an older count never
   overwrites a newer one. Without network the count stays on the device (`sclad.outbox.<user>`) and is sent later.
 - **One address, one release.** `npm run build` writes into `ashdod-bonded/src/main/resources/static`. No CORS, the sign-in
   cookie stays on one site, and the server's content security policy (no inline scripts) applies.
@@ -57,27 +57,35 @@ src/
 |---|---|---|
 | Not started | red | nothing counted |
 | In progress | yellow | something counted, or a report without a sheet |
-| Counted, not closed | blue | every item complete, report still open |
-| Closed | green | report closed |
+| Completed | green, check mark | every item complete, report still open |
+| Closed | green, lock | report closed |
+
+The open container is computed on the device (`liveProgress`), so colour, words and numbers change with every count; the other
+containers come from the server's list.
 
 The Sheet Tally has a green-blue tile, the Tally Report a violet one. The container that is open now has a blue banner and frame.
 
-### Pallets and mixed packages
+### The item follows the Tally Report
 
-`AddPackages` (item window) is one table: a row for every package type, with the loose quantity and, for packages on pallets, the
-number of pallets and how many are on each. "Add" takes all filled rows at once. Below it the table "Added" lists every entry with a delete button. The rules
-are in `lib/packing.ts`. There is no extra table: the count is in the load columns, and what the columns cannot say is written
-into the **quantity remark** of the line, so it also prints.
+Counting is done in the Tally Report. Every filled load column of line N is one row under item N of the Sheet Tally
+(`Loads`, rules in `lib/packing.ts`). Nothing is copied: both screens draw the same form, so a changed or emptied cell
+changes or removes its row.
 
-| Added | Loads | Line type | Pallets | Remark |
-|---|---|---|---|---|
-| 4 pallets | `4` | PAL | 4 | – |
-| 3 pallets × 20 cartons, cartons counted | `20, 20, 20` | CTN | 3 | `3 PAL × 20 CTN = 60 CTN` |
-| 4 pallets × 20 cartons, pallets counted | `4` | PAL | 4 | `4 PAL × 20 CTN (80 CTN)` |
-| 2 bags on a line of another type | `2` | unchanged | +1 (one per load) | `2 BAG` |
+| In the Tally Report | Under the item | Count |
+|---|---|---|
+| PAL: `1` | pallet icon, Pallet, 1 | 1 |
+| CTN: `32`, `34` | Pallet 1 · 32 Carton; Pallet 2 · 34 Carton | 66 |
+| CAGE, CRADLE | their own icon and name | as typed |
+| no type chosen (tap on a card) | Load 1, Load 2 … | as typed |
 
-Cartons are suggested as the counted unit while they fit into the declared number, otherwise pallets. A pallet number typed by
-hand and other text in the remark are never changed. New package types can be added here by administrators.
+- A card shows the last four loads, the item window all of them with a delete button and "Count in the Tally Report",
+  which opens the line with the next free cell.
+- The count is compared with the declared number as it is. 66 cartons against 4 declared packages is "Too many".
+- The pallet number follows the loads: one per load, or the count itself on a PAL line. A number typed by hand stays.
+- **Notification:** 0.9 s after the last change `announceDone` says which item is complete, or that the whole container is.
+  The pause is needed because "3" may be the beginning of "32".
+- Reports of v24 may have parts such as `3 PAL × 20 CTN (60 CTN)` in the quantity remark. They are still read, so those loads
+  keep their type; new ones are not written. New package types are added in Admin.
 
 ### Photos, removing and duplicates
 
@@ -145,7 +153,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`24.0.0` → `25.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`25.0.0` → `26.0.0`), build, and commit the result in both projects.
 
 ## Docker
 

@@ -32,7 +32,8 @@ export function Snackbar() {
     const [last, setLast] = useState(snack);
     useEffect(() => { if (snack) setLast(snack); }, [snack]);      // the text stays while the bar slides away
     const shown = snack ?? last;
-    return <div className={`snackbar ${snack ? 'show' : ''} ${shown?.error ? 'error' : ''}`} role="status">
+    return <div className={`snackbar ${snack ? 'show' : ''} ${shown?.error ? 'error' : shown?.done ? 'done' : ''}`} role="status">
+        {shown?.done && <Icon name="check_circle"/>}
         {shown?.text}
         {shown?.action && <button type="button" className="snack-action" tabIndex={snack ? 0 : -1} onClick={shown.action.run}>{shown.action.label}</button>}
     </div>;

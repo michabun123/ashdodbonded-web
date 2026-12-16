@@ -8,7 +8,7 @@ import type {Directory, MailContact, OutboxItem, Photo, Report, ReportSummary, S
 export type Dialog = 'item' | 'load' | 'admin' | 'mail' | 'calc' | 'guide';
 export type AdminTab = 'employees' | 'roles' | 'types' | 'contacts' | 'users';
 export type SaveState = 'savingNow' | 'savedNow' | 'savedHere';
-export interface Snack { id: number; text: string; error: boolean; action?: {label: string; run: () => void} }
+export interface Snack { id: number; text: string; error: boolean; done?: boolean; action?: {label: string; run: () => void} }
 
 export interface State {
     ready: boolean; me: User | null; loginError: string; lang: Lang; online: boolean;

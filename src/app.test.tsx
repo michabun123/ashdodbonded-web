@@ -132,21 +132,80 @@ it('the language menu survives its own opening click, changes the language and c
     expect(menu()).toBeNull();
 });
 
-it('the table in the item window adds pallets with cartons and loose packages together', async () => {
+const row7 = {id: 7, direction: 'IMPORT' as const, status: 'DRAFT' as const, containerNumber: 'CSQU3054383', sheet: {items: 2, completedItems: 0, declared: 6, actual: 0}};
+const type = (line: number, column: number, value: string) => fireEvent.change(document.querySelector(`[data-line="${line}"] [data-c="${column}"]`)!, {target: {value}});
+const chosen = (line: number, code: string) => fireEvent.change(document.querySelector(`#linesBody [data-line="${line}"] select`)!, {target: {value: code}});
+const rows = (line: number) => [...document.querySelectorAll(`.item-card[data-line="${line}"] .load-line`)].map(r => [r.querySelector('.ll-name')!.textContent, r.querySelector('.ll-qty')!.textContent]);
+
+it('every count in the Tally Report is a row under the item, and is saved without a button', async () => {
     openSheet();
+    act(() => set({view: 'report'}));
+    chosen(1, 'CTN');
+    type(1, 0, '32');
+    type(1, 1, '34');
+    chosen(2, 'PAL');
+    type(2, 0, '1');
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, packageType: 'CTN', pallets: 2}, {lineNo: 2, packageType: 'PAL', pallets: 1}]});
+    act(() => set({view: 'sheet'}));
+    expect(rows(1)).toEqual([['Pallet 1', '32'], ['Pallet 2', '34']]);
+    expect(rows(2)).toEqual([['Pallet', '1']]);
+    expect(document.querySelector('.item-card[data-line="2"] .load-line .msr')!.textContent).toBe('pallet');
+});
+
+it('the side list follows the open container at once: red, yellow, green', () => {
+    openSheet();
+    act(() => set({reports: [row7], view: 'report'}));
+    const visit = () => document.querySelector('.visit')!.getAttribute('data-state');
+    expect(visit()).toBe('none');
+    type(1, 0, '4');
+    expect(visit()).toBe('started');
+    expect(document.querySelector('.visit-progress')!.textContent).toBe('1 of 2 items');
+    type(2, 0, '2');
+    expect(visit()).toBe('ready');
+    type(2, 0, '');
+    expect(visit()).toBe('started');
+});
+
+it('says when an item and when the container is complete, but not while a number is being typed', () => {
+    vi.useFakeTimers();
+    try {
+        openSheet();
+        act(() => set({view: 'report', snack: null}));
+        const pause = () => act(() => { vi.advanceTimersByTime(1000); });
+        type(1, 0, '4');                                          // the beginning of 40
+        type(1, 0, '40');
+        pause();
+        expect(get().snack).toBeNull();
+        type(1, 0, '4');
+        pause();
+        expect(get().snack).toMatchObject({text: 'Completed: PIZZA OVEN', done: true});
+        type(2, 0, '2');
+        pause();
+        expect(get().snack).toMatchObject({text: 'Everything is counted! 🎉', done: true});
+    } finally { vi.useRealTimers(); }
+});
+
+it('a pallet number typed by hand stays', async () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    type(1, 0, '4');
+    fireEvent.change(document.querySelector('[data-line="1"] [data-f=pallets]')!, {target: {value: '9'}});
+    type(1, 1, '3');
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, pallets: 9}]});
+});
+
+it('the item window lists the loads, removes one and leads to the line of the report', async () => {
+    openSheet();
+    fireEvent.click(document.querySelector('.q-one')!);
+    fireEvent.click(document.querySelector('.q-one')!);
     act(() => set({dialog: 'item', openLine: 1}));
-    const type = (code: string, f: string, value: string) => fireEvent.change(document.querySelector(`.pack-table [data-type="${code}"][data-f="${f}"]`)!, {target: {value}});
-    const submit = () => document.querySelector('.it-adder [type=submit]') as HTMLButtonElement;
-    type('CTN', 'pallets', '3');
-    expect(submit().disabled).toBe(true);                         // how many on each is missing
-    type('CTN', 'each', '20');
-    type('PAL', 'loose', '1');
-    expect(document.querySelector('[data-count=outer]')!.getAttribute('aria-pressed')).toBe('true');      // 60 do not fit into 4
-    fireEvent.click(submit());
+    expect(document.querySelector('.pack-table')).toBeNull();
+    fireEvent.click(document.querySelector('.dialog.item .load-line .danger')!);
+    expect(document.querySelectorAll('.dialog.item .load-line')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', {name: /Count in the Tally Report/}));
+    expect(get()).toMatchObject({dialog: null, view: 'report'});
+    await waitFor(() => expect((document.activeElement as HTMLElement).dataset.c).toBe('0'));
     await act(flushSave);
-    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, packageType: 'PAL', pallets: 4, counts: expect.arrayContaining([3, 1])}], remarks: [{quantityRemark: '3 PAL × 20 CTN (60 CTN)'}]});
-    expect((document.querySelector('.pack-table [data-type="CTN"][data-f="each"]') as HTMLInputElement).value).toBe('');
-    fireEvent.click(document.querySelector('.added-table .danger')!);
-    await act(flushSave);
-    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, pallets: 1}], remarks: []});
 });

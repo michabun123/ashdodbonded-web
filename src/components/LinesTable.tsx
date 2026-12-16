@@ -1,6 +1,6 @@
 import {memo, useRef} from 'react';
 import {flushSync} from 'react-dom';
-import {editForm, isClosed, openDialog} from '../actions';
+import {editForm, editLine, isClosed, openDialog} from '../actions';
 import {formula, freeColumn, isFilled, lineTotal, loads, palletsOf, patchLine, setCount, totals, touchLine, type Line} from '../lib/form';
 import {get, useApp, useT} from '../store';
 import type {PackageType} from '../types';
@@ -51,7 +51,7 @@ export function LinesTable() {
 const Row = memo(function Row({no, line, spare, types, add}: {no: number; line: Line; spare: boolean; types: PackageType[]; add: (line: number) => void}) {
     const lang = useApp(s => s.lang);
     const t = useT(), total = lineTotal(line), flash = useFlash<HTMLTableCellElement>(total);
-    const type = line.packageType, patch = (p: Partial<Line>) => editForm(f => patchLine(f, no, p));
+    const type = line.packageType, patch = (p: Partial<Line>) => editLine(no, f => patchLine(f, no, p));
     return <tr data-line={no} className={`${isFilled(line) ? 'filled' : ''} ${spare ? 'spare' : ''}`}>
         <td className="no">{no}</td>
         <td className="type" data-label={t('packageType')}>
@@ -61,15 +61,15 @@ const Row = memo(function Row({no, line, spare, types, add}: {no: number; line: 
                 {type && !types.some(p => p.code === type) && <option>{type}</option>}
             </select></td>
         <td className="marks" data-label={t('marks')}>
-            <input data-f="marks" aria-label={t('marks')} value={line.marks} onChange={e => editForm(f => touchLine(patchLine(f, no, {marks: e.target.value}), no, get().settings, false))}/></td>
+            <input data-f="marks" aria-label={t('marks')} value={line.marks} onChange={e => editLine(no, f => touchLine(patchLine(f, no, {marks: e.target.value}), no, get().settings, false))}/></td>
         {line.counts.map((v, c) => <td key={c} className="cnt">
             <input type="number" min="0" inputMode="numeric" placeholder=" " data-c={c} aria-label={`${no}.${c + 1}`} value={v}
                    onClick={() => { if (v === '') editForm(f => touchLine(f, no, get().settings)); }}
-                   onChange={e => editForm(f => touchLine(setCount(f, no, c, e.target.value, get().settings), no, get().settings))}/></td>)}
+                   onChange={e => editLine(no, f => touchLine(setCount(f, no, c, e.target.value, get().settings), no, get().settings))}/></td>)}
         <td className="add"><button type="button" className="add-load" title={t('addLoad')} aria-label={`${t('addLoad')} ${no}`} tabIndex={-1} onClick={() => add(no)}><span className="msr" aria-hidden="true">add</span></button></td>
         <td className="total" data-label={t('total')} ref={flash}><span className="tot-calc" dir="ltr">{formula(line)}</span><b className="tot-v">{total}</b></td>
         <td className="pal" data-label={t('pallets')}>
             <input type="number" min="0" inputMode="numeric" data-f="pallets" aria-label={t('pallets')} className={!line.manualPallets && loads(line).length ? 'auto' : ''}
-                   value={palletsOf(line)} onChange={e => patch({pallets: e.target.value, manualPallets: e.target.value !== ''})}/></td>
+                   value={palletsOf(line)} onChange={e => editLine(no, f => patchLine(f, no, {pallets: e.target.value, manualPallets: e.target.value !== ''}), true)}/></td>
     </tr>;
 });
