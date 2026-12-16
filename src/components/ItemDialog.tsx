@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react';
 import {closeDialog, removeLoad, removePacking, setItemDamage, setItemType, stepItem} from '../actions';
 import {lineTotal, loads, palletsOf} from '../lib/form';
-import {partsOf} from '../lib/packing';
+import {entriesOf} from '../lib/packing';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf} from '../lib/sheet';
 import {useApp, useReadonly, useT} from '../store';
 import {AddPackages} from './AddPackages';
@@ -14,7 +14,7 @@ export function ItemDialog() {
     const no = useApp(s => s.openLine), items = useApp(s => s.current?.sheet?.items ?? NONE), line = useApp(s => s.form.lines[s.openLine - 1]);
     const types = useApp(s => s.settings.packageTypes), lang = useApp(s => s.lang);
     const saved = useApp(s => s.form.remarks.find(r => Number(r.lineNo) === s.openLine)?.damage ?? '');
-    const form = useApp(s => s.form), parts = partsOf(form, no);
+    const form = useApp(s => s.form), entries = entriesOf(form, no);
     const readonly = useReadonly(), t = useT();
     const [damage, setDamage] = useState(saved);
     useEffect(() => { setDamage(saved); }, [no]);                       // another item was opened
@@ -42,16 +42,19 @@ export function ItemDialog() {
                 <div className="bar"><i style={{width: `${percent(actual, item.declared)}%`}}/></div>
             </div>
             {!readonly && <AddPackages line={no} left={left}/>}
-            <h3><Icon name="forklift"/><span>{t('loadsSoFar')}</span></h3>
-            <div className="load-chips">
-                {loads(line).map(l => <button key={l.column} type="button" className="load-chip" disabled={readonly} title={t('removeLoad')} onClick={() => removeLoad(no, l.column)}>{num(l.qty)}{!readonly && <Icon name="close"/>}</button>)}
-                {!loads(line).length && <span className="hint">{t('noLoads')}</span>}
-            </div>
-            {loads(line).length > 0 && <div className="pack-parts"><span className="pack-pallets"><Icon name="pallet"/>{t('palletsNow', palletsOf(line))}</span>
-                {parts.map((p, i) => <button key={i} type="button" className="load-chip" dir="ltr" disabled={readonly} title={t('removePart')} onClick={() => removePacking(no, p.text)}>{p.text}{!readonly && <Icon name="close"/>}</button>)}</div>}
+            <h3><Icon name="forklift"/><span>{t('addedTitle')}</span></h3>
+            {entries.length === 0 ? <span className="hint">{t('noLoads')}</span> : <table className="added-table">
+                <thead><tr><th className="at-what">{t('colWhat')}</th><th>{t('colCounted')}</th>{!readonly && <th className="at-del">{t('delete')}</th>}</tr></thead>
+                <tbody>{entries.map((e, i) => <tr key={i}>
+                    <td className="at-what"><bdi dir="ltr">{e.text}</bdi></td><td>{num(e.qty)}</td>
+                    {!readonly && <td className="at-del"><IconButton className="small-icon danger" icon="delete" title={`${t('delete')}: ${e.text}`} onClick={() => e.part ? removePacking(no, e.text) : removeLoad(no, e.column)}/></td>}
+                </tr>)}</tbody>
+                <tfoot><tr><td className="at-what">{t('palletsNow', palletsOf(line))}</td><td>{num(actual)}</td>{!readonly && <td/>}</tr></tfoot>
+            </table>}
+            {loads(line).length > 0 && <>
             <h3><Icon name="package_2"/><span>{t('whichPackage')}</span></h3>
             <div className="type-chips">{types.map(p => <button key={p.code} type="button" aria-pressed={p.code === line.packageType} disabled={readonly} onClick={() => setItemType(no, p.code)}>
-                <Icon name={p.icon ?? 'package_2'}/>{typeName(p, lang) || p.code}</button>)}</div>
+                <Icon name={p.icon ?? 'package_2'}/>{typeName(p, lang) || p.code}</button>)}</div></>}
             <h3><Icon name="report_problem"/><span>{t('damageHere')}</span></h3>
             <div className="it-damage">
                 <input maxLength={500} dir="auto" aria-label={t('damageHere')} disabled={readonly} value={damage} onChange={e => setDamage(e.target.value)} onBlur={keepDamage}/>

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {Settings} from '../types';
 import {addLoad, lineTotal, loads, palletsOf, patchLine, setCount, toBody, toForm, type Form} from './form';
-import {addPacking, insideFits, keepPallets, partsOf, removeOneLoad, removePart, type Packing} from './packing';
+import {addPacking, addPackings, entriesOf, keepPallets, partsOf, removeOneLoad, removePart, type Packing} from './packing';
 
 const settings = {packageTypes: [{code: 'CASE'}, {code: 'PAL'}, {code: 'CTN'}], minColumns: 10, maxColumns: 12} as unknown as Settings;
 const empty = () => toForm(null, settings);
@@ -53,9 +53,15 @@ describe('how an item is packed', () => {
     it('refuses what does not fit into the columns and changes nothing', () => {
         expect(addPacking(empty(), 1, {type: 'PAL', qty: 13, inside: cartons, countInside: true}, 'M', settings)).toBeNull();
     });
-    it('suggests counting the cartons only while they fit into the declared number', () => {
-        expect(insideFits({type: 'PAL', qty: 4, inside: cartons}, 80)).toBe(true);
-        expect(insideFits({type: 'PAL', qty: 4, inside: cartons}, 4)).toBe(false);
+    it('adds several types at once, or nothing when one does not fit', () => {
+        const f = addPackings(empty(), 1, [{type: 'PAL', qty: 2, inside: cartons, countInside: true}, {type: 'CASE', qty: 3}], 'M', settings)!;
+        expect(state(f)).toEqual({type: 'CTN', loads: [20, 20, 3], pallets: '3', parts: ['2 PAL × 20 CTN = 40 CTN', '3 CASE']});
+        expect(addPackings(empty(), 1, [{type: 'CASE', qty: 3}, {type: 'PAL', qty: 13, inside: cartons, countInside: true}], 'M', settings)).toBeNull();
+    });
+    it('lists what was added, one entry for each removal', () => {
+        const f = add(add(empty(), {type: 'CTN', qty: 20}), {type: 'PAL', qty: 2, inside: cartons, countInside: true});
+        expect(entriesOf(f, 1)).toEqual([{text: '2 PAL × 20 CTN = 40 CTN', qty: 40, part: true, column: -1}, {text: '20 CTN', qty: 20, part: false, column: 0}]);
+        expect(entriesOf(removeOneLoad(f, 1, 0, settings), 1)).toHaveLength(1);
     });
     it('a plain load on a pallet line counts as that many pallets', () => {
         const before = patchLine(empty(), 1, {packageType: 'PAL'}), after = addLoad(before, 1, 3, 'M', settings)!.form;

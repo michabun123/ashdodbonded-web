@@ -3,7 +3,7 @@ import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
 import {addLoad, lineTotal, patchLine, setDamage, toBody, toForm, type Form} from './lib/form';
-import {addPacking, keepPallets, removeOneLoad, removePart, type Packing} from './lib/packing';
+import {addPackings, keepPallets, packingText, removeOneLoad, removePart, type Packing} from './lib/packing';
 import {goodsName} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
@@ -244,15 +244,15 @@ function editItem(change: (f: Form) => Form) { editForm(change); queueSave(); }
 export const removeLoad = (line: number, column: number) => editItem(f => removeOneLoad(f, line, column, get().settings));
 export const setItemType = (line: number, packageType: string) => editItem(f => keepPallets(f, patchLine(f, line, {packageType}), line));
 export const removePacking = (line: number, text: string) => editItem(f => removePart(f, line, text, get().settings));
-/** Pallets, pallets with cartons, or packages of another type, added in the popup of an item. */
-export function packItem(line: number, p: Packing): boolean {
+/** Everything filled in the table of the item window: packages of any type, loose or on pallets. */
+export function packItems(line: number, all: Packing[]): boolean {
     const {form, settings} = get(), item = itemAt(line);
-    if (!item || isClosed() || !(p.qty > 0) || (p.inside && !(p.inside.qty > 0))) return false;
-    const packed = addPacking(form, line, p, item.marks || goodsName(item), settings);
+    if (!item || isClosed() || !all.length) return false;
+    const packed = addPackings(form, line, all, item.marks || goodsName(item), settings);
     if (!packed) { snack(tr('tooManyLoads'), true); return false; }
     set({form: packed});
     queueSave();
-    snack(tr('packed', line, `${p.qty} ${p.type}${p.inside ? ` × ${p.inside.qty} ${p.inside.type}` : ''}`), false,
+    snack(tr('packed', line, all.map(packingText).join(' + ')), false,
         {label: tr('undo'), run: () => { set({snack: null}); if (get().form === packed) { set({form}); queueSave(); } }});
     return true;
 }

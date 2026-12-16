@@ -23,7 +23,7 @@ beforeEach(async () => {
         if (offline) throw new TypeError('network');
         const json = (data: unknown) => new Response(JSON.stringify(data), {status: 200});
         if (url === '/api/auth/me') return json({username: 'anna', fullName: 'Anna', role: 'CLERK'});
-        if (url === '/api/v1/settings') return json({packageTypes: [{code: 'CTN', nameEn: 'Carton'}], minColumns: 10, maxColumns: 40, sheetReading: false});
+        if (url === '/api/v1/settings') return json({packageTypes: [{code: 'CTN', nameEn: 'Carton'}, {code: 'PAL', nameEn: 'Pallet'}], minColumns: 10, maxColumns: 40, sheetReading: false});
         if (url.startsWith('/api/v1/tally-reports?')) return json({content: []});
         if (url.startsWith('/api/v1/sheets/samples/')) return new Response(new Uint8Array([1]), {status: 200});
         if (method === 'PUT') return json({...report, ...(body as object)});
@@ -130,4 +130,23 @@ it('the language menu survives its own opening click, changes the language and c
     fireEvent.click(document.querySelector('.flag-btn')!);
     fireEvent.click(document.body);
     expect(menu()).toBeNull();
+});
+
+it('the table in the item window adds pallets with cartons and loose packages together', async () => {
+    openSheet();
+    act(() => set({dialog: 'item', openLine: 1}));
+    const type = (code: string, f: string, value: string) => fireEvent.change(document.querySelector(`.pack-table [data-type="${code}"][data-f="${f}"]`)!, {target: {value}});
+    const submit = () => document.querySelector('.it-adder [type=submit]') as HTMLButtonElement;
+    type('CTN', 'pallets', '3');
+    expect(submit().disabled).toBe(true);                         // how many on each is missing
+    type('CTN', 'each', '20');
+    type('PAL', 'loose', '1');
+    expect(document.querySelector('[data-count=outer]')!.getAttribute('aria-pressed')).toBe('true');      // 60 do not fit into 4
+    fireEvent.click(submit());
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, packageType: 'PAL', pallets: 4, counts: expect.arrayContaining([3, 1])}], remarks: [{quantityRemark: '3 PAL × 20 CTN (60 CTN)'}]});
+    expect((document.querySelector('.pack-table [data-type="CTN"][data-f="each"]') as HTMLInputElement).value).toBe('');
+    fireEvent.click(document.querySelector('.added-table .danger')!);
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, pallets: 1}], remarks: []});
 });

@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v23)
+index.html              page; %BUILD% becomes the release number (v24)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -64,7 +64,8 @@ The Sheet Tally has a green-blue tile, the Tally Report a violet one. The contai
 
 ### Pallets and mixed packages
 
-`AddPackages` (item window) adds packages, whole pallets, pallets with packages on them, or packages of another type. The rules
+`AddPackages` (item window) is one table: a row for every package type, with the loose quantity and, for packages on pallets, the
+number of pallets and how many are on each. "Add" takes all filled rows at once. Below it the table "Added" lists every entry with a delete button. The rules
 are in `lib/packing.ts`. There is no extra table: the count is in the load columns, and what the columns cannot say is written
 into the **quantity remark** of the line, so it also prints.
 
@@ -144,7 +145,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`23.0.0` → `24.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`24.0.0` → `25.0.0`), build, and commit the result in both projects.
 
 ## Docker
 

@@ -9,7 +9,7 @@
 import type {Settings} from '../types';
 import {addLoad, lineTotal, loads, newRemark, palletsOf, patchLine, setCount, type Form} from './form';
 
-export const PALLET = 'PAL', CARTON = 'CTN';
+export const PALLET = 'PAL';
 const MAX_REMARK = 500, SEPARATOR = '; ', CODE = '([A-Z0-9_-]+)';
 const INNER = new RegExp(`^(\\d+) ${CODE} × (\\d+) ${CODE} = \\d+ ${CODE}$`), OUTER = new RegExp(`^(\\d+) ${CODE} × (\\d+) ${CODE} \\(\\d+ ${CODE}\\)$`);
 const PLAIN = new RegExp(`^(\\d+) ${CODE}$`);
@@ -29,6 +29,17 @@ function readPart(text: string): Part | null {
 }
 /** The parts of a line that were written here; other text in the remark belongs to the clerk and is never touched. */
 export const partsOf = (f: Form, line: number) => remarkOf(f, line).split(SEPARATOR).flatMap(t => readPart(t) ?? []);
+
+export interface Entry { text: string; qty: number; part: boolean; column: number }
+/** What was added to a line, one entry for each thing that can be removed: the written parts, then the other loads. */
+export function entriesOf(f: Form, line: number): Entry[] {
+    const l = f.lines[line - 1], rest = loads(l);
+    const parts = partsOf(f, line).map(p => {
+        p.loads.forEach(q => { const at = rest.findLastIndex(x => x.qty === q); if (at >= 0) rest.splice(at, 1); });
+        return {text: p.text, qty: p.loads.reduce((a, b) => a + b, 0), part: true, column: -1};
+    });
+    return [...parts, ...rest.map(x => ({text: `${x.qty} ${l.packageType}`.trim(), qty: x.qty, part: false, column: x.column}))];
+}
 
 function setRemark(f: Form, line: number, quantity: string): Form {
     const at = f.remarks.findIndex(r => Number(r.lineNo) === line);
@@ -62,8 +73,12 @@ export function keepPallets(before: Form, after: Form, line: number): Form {
     return patchLine(after, line, {manualPallets, pallets: manualPallets ? String(pallets) : ''});
 }
 
-/** Are the things inside what the paper counts? Yes, while they still fit into what is left of the declared number. */
-export const insideFits = (p: Packing, left: number) => !!p.inside && p.qty * p.inside.qty <= left;
+export const insideTotal = (p: Packing) => p.inside ? p.qty * p.inside.qty : 0;
+export const packingText = (p: Packing) => `${p.qty} ${p.type}${p.inside ? ` × ${p.inside.qty} ${p.inside.type}` : ''}`;
+
+/** Several packings at once: all of them or, when one does not fit, none. */
+export const addPackings = (f: Form, line: number, all: Packing[], marks: string, s: Settings): Form | null =>
+    all.reduce<Form | null>((g, p) => g && addPacking(g, line, p, marks, s), f);
 
 /** Adds packages to a line; null when there is no room for the loads or for the remark. */
 export function addPacking(f: Form, line: number, p: Packing, marks: string, s: Settings): Form | null {
@@ -75,7 +90,7 @@ export function addPacking(f: Form, line: number, p: Packing, marks: string, s: 
         if (!added) return null;
         g = added.form;
     }
-    const total = p.inside && p.qty * p.inside.qty;
+    const total = insideTotal(p);
     const part = p.inside ? `${p.qty} ${p.type} × ${p.inside.qty} ${p.inside.type} ${inner ? `= ${total} ${p.inside.type}` : `(${total} ${p.inside.type})`}`
         : g.lines[line - 1].packageType !== p.type ? `${p.qty} ${p.type}` : '';
     if (part) {
