@@ -5,6 +5,7 @@ import {lineTotal} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf, type ItemState} from '../lib/sheet';
 import {set, useApp, useReadonly, useT} from '../store';
 import type {Sheet, SheetDocument, SheetItem} from '../types';
+import {PhotoBox} from './Photos';
 import {Barcode, Icon, useFlash} from './ui';
 
 const SAVE_ICONS = {savingNow: 'sync', savedNow: 'cloud_done', savedHere: 'smartphone'};
@@ -39,6 +40,11 @@ export function SheetView() {
             <div className="ring" style={{'--p': share} as React.CSSProperties} data-state={amount('over') ? 'over' : left === 0 ? 'done' : counted ? 'started' : 'none'}>
                 <b dir="ltr">{left ? Math.min(share, 99) : share}%</b><small>{t('counted')}</small></div>
         </header>
+        <section className="cont-photos">
+            <span className="card-icon msr" aria-hidden="true">add_a_photo</span>
+            <div className="cp-text"><b>{t('containerPhotos')}</b><small>{t('containerPhotosHint')}</small></div>
+            <PhotoBox lineNo={null}/>
+        </section>
         {amount('done') === items.length && !readonly && <div className="all-done">
             <div><b>{t('allDone')}</b><span>{t('allDoneHint')}</span></div>
             <button type="button" className="btn filled" onClick={toReport}><Icon name="assignment_turned_in"/> <span>{t('toReport')}</span></button>

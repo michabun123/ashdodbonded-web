@@ -107,3 +107,14 @@ it('only the open container is marked as the one in work', () => {
     expect(document.querySelectorAll('.visit.current')).toHaveLength(1);
     expect(document.querySelector('.visit.current')!.getAttribute('data-state')).toBe('none');
 });
+
+it('removing from the list deletes that container and keeps the open one', async () => {
+    const row = (id: number) => ({id, direction: 'IMPORT' as const, status: id === 9 ? 'CLOSED' as const : 'DRAFT' as const, containerNumber: 'CSQU3054383', sheet: null});
+    vi.stubGlobal('confirm', () => true);
+    act(() => { set({reports: [row(7), row(8), row(9)]}); fillForm(report); });
+    const buttons = document.querySelectorAll('.visit-head .danger');
+    expect(buttons).toHaveLength(2);                              // not for the closed one
+    await act(async () => { fireEvent.click(buttons[1]); });
+    await waitFor(() => expect(calls.filter(c => c.method === 'DELETE').map(c => c.url)).toEqual(['/api/v1/tally-reports/8']));
+    expect(get().current?.id).toBe(7);
+});

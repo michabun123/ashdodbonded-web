@@ -1,20 +1,20 @@
 import {useEffect, useState} from 'react';
-import {addPhotos, closeDialog, countItem, countRest, photoLabel, photoUrl, removeLoad, setItemDamage, setItemType, stepItem} from '../actions';
+import {closeDialog, countItem, countRest, removeLoad, setItemDamage, setItemType, stepItem} from '../actions';
 import {lineTotal, loads} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf} from '../lib/sheet';
-import {set, useApp, useReadonly, useT} from '../store';
+import {useApp, useReadonly, useT} from '../store';
 import {typeName} from './LinesTable';
-import {Barcode, Icon, IconButton, Modal, useFilePicker} from './ui';
+import {PhotoBox} from './Photos';
+import {Barcode, Icon, IconButton, Modal} from './ui';
 
 /** One item: count, loads so far, package type, damage, photos and all the details from the paper. */
 export function ItemDialog() {
     const no = useApp(s => s.openLine), items = useApp(s => s.current?.sheet?.items ?? NONE), line = useApp(s => s.form.lines[s.openLine - 1]);
-    const types = useApp(s => s.settings.packageTypes), lang = useApp(s => s.lang), photos = useApp(s => s.photos);
+    const types = useApp(s => s.settings.packageTypes), lang = useApp(s => s.lang);
     const saved = useApp(s => s.form.remarks.find(r => Number(r.lineNo) === s.openLine)?.damage ?? '');
     const readonly = useReadonly(), t = useT();
     const [qty, setQty] = useState('1'), [damage, setDamage] = useState(saved);
     useEffect(() => { setQty('1'); setDamage(saved); }, [no]);                       // another item was opened
-    const [openCamera, camera] = useFilePicker(files => void addPhotos(files, no), {accept: 'image/*', capture: 'environment'});
     const item = items.find(i => i.lineNo === no);
     if (!item) return null;
 
@@ -59,9 +59,9 @@ export function ItemDialog() {
             <h3><Icon name="report_problem"/><span>{t('damageHere')}</span></h3>
             <div className="it-damage">
                 <input maxLength={500} dir="auto" aria-label={t('damageHere')} disabled={readonly} value={damage} onChange={e => setDamage(e.target.value)} onBlur={keepDamage}/>
-                <button type="button" className="btn tonal" disabled={readonly} onClick={openCamera}><Icon name="photo_camera"/> <span>{t('damagePhoto')}</span></button>{camera}
             </div>
-            <div className="it-photos">{photos.filter(p => p.lineNo === no).map(p => <button key={p.id} type="button" onClick={() => set({viewing: p})}><img src={photoUrl(p)} alt={photoLabel(p)}/></button>)}</div>
+            <h3><Icon name="photo_camera"/><span>{t('itemPhotos')}</span></h3>
+            <PhotoBox lineNo={no}/>
             <h3><Icon name="info"/><span>{t('details')}</span></h3>
             <dl className="it-facts">{facts.map(([k, v]) => <div key={k} className={k === 'marks' ? 'wide' : ''}><dt>{t(k)}</dt><dd dir="auto">{v}</dd></div>)}</dl>
             <Barcode text={item.itemRef}/>

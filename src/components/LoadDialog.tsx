@@ -1,10 +1,10 @@
 import {useEffect, useRef, useState, type ClipboardEvent} from 'react';
-import {closeDialog, createSheet, fail, readSheet, sampleFiles, shareNative, snack} from '../actions';
+import {closeDialog, createSheet, fail, findOpenReport, openReport, readSheet, sampleFiles, shareNative, snack} from '../actions';
 import {messageOf} from '../lib/api';
 import {downloadFile} from '../lib/files';
-import {containerCheck, num, parseNumber} from '../lib/sheet';
+import {containerCheck, num, parseNumber, reportState} from '../lib/sheet';
 import {tr, useApp, useT} from '../store';
-import type {SheetDraft} from '../types';
+import type {ReportSummary, SheetDraft} from '../types';
 import {fileIcon} from './SheetView';
 import {Icon, Modal, useFilePicker} from './ui';
 
@@ -59,6 +59,7 @@ export function LoadDialog() {
     const [rows, setRows] = useState<Row[]>(() => [newRow(), newRow(), newRow()]);
     const [reading, setReading] = useState(false), [note, setNote] = useState<{ok: boolean; text: string} | null>(null);
     const [creating, setCreating] = useState(false), [checked, setChecked] = useState(false), [over, setOver] = useState(false);
+    const [twin, setTwin] = useState<ReportSummary | null>(null);               // the same container, already in the list
     const seconds = useSeconds(reading), run = useRef(0), review = useRef<HTMLHeadingElement>(null);
 
     useEffect(() => {
@@ -106,11 +107,16 @@ export function LoadDialog() {
     };
 
     const missing = !header.containerNumber?.trim(), filled = rows.filter(used);
-    const create = async () => {
+    const create = async (again = false) => {
         setChecked(true);
         if (missing) return snack(tr('containerRequired'), true);
         if (!filled.length || filled.some(r => COLUMNS.some(([k]) => badCell(k, r.values[k])))) return snack(tr('needItem'), true);
         setCreating(true);
+        if (!again) {
+            const found = await findOpenReport(header.containerNumber).catch(() => undefined);
+            if (found) { setTwin(found); setCreating(false); return; }
+        }
+        setTwin(null);
         try { await createSheet(toSheet(extra, header, rows), files); } catch (e) { fail(e); setCreating(false); }
     };
     const edit = (key: number, k: string, v: string) => setRows(rs => rs.map(r => r.key === key ? {...r, values: {...r.values, [k]: v}} : r));
@@ -147,7 +153,7 @@ export function LoadDialog() {
 
             <h3 ref={review}><i>2</i><span>{t('step2')}</span>{valid !== null && <span className={`ld-check ${valid ? 'ok' : 'bad'}`}><Icon name={valid ? 'verified' : 'warning'}/>{t(valid ? 'checkOk' : 'checkBad')}</span>}</h3>
             <div className="grid">{HEADER.map(([k, label, max]) => <div key={k} className={`field outlined ${k === 'containerNumber' ? 'required' : ''} ${checked && missing && k === 'containerNumber' ? 'invalid' : ''}`}>
-                <input name={k} maxLength={max} placeholder=" " dir="auto" autoComplete="off" aria-label={t(label)} value={header[k] ?? ''} onChange={e => setHeader({...header, [k]: e.target.value})}/><label aria-hidden="true">{t(label)}</label></div>)}</div>
+                <input name={k} maxLength={max} placeholder=" " dir="auto" autoComplete="off" aria-label={t(label)} value={header[k] ?? ''} onChange={e => { setHeader({...header, [k]: e.target.value}); setTwin(null); }}/><label aria-hidden="true">{t(label)}</label></div>)}</div>
 
             <h3><i>3</i><span>{t('step3')}</span><small>{t('pasteHint')}</small></h3>
             <div className="table-wrap"><table className="ld-table">
@@ -158,6 +164,9 @@ export function LoadDialog() {
                     <td><button type="button" className="icon-btn small-icon ld-del" aria-label={`${t('deleteRow')} ${i + 1}`} onClick={() => setRows(rows.filter(x => x !== r))}><Icon name="close"/></button></td></tr>)}</tbody>
             </table></div>
             <button type="button" className="btn text" onClick={() => rows.length < MAX_ITEMS ? setRows([...rows, newRow()]) : snack(tr('maxItems', MAX_ITEMS), true)}><Icon name="add"/> <span>{t('addItem')}</span></button>
+            {twin && <div className="ld-twin" role="alert"><Icon name="content_copy"/><span>{t('duplicateFound', twin.containerNumber, t(TWIN_TEXT[reportState(twin)]))}</span>
+                <button type="button" className="btn filled" onClick={() => { closeDialog(); void openReport(twin.id, 'sheet'); }}><Icon name="folder_open"/> <span>{t('openExisting')}</span></button>
+                <button type="button" className="btn text" onClick={() => void create(true)}>{t('createAnyway')}</button></div>}
             <div className="dialog-actions ld-actions">
                 <span className="hint">{`${filled.length} ${t('items')} · ${num(sum('declared'))} ${t('declared')} · ${num(sum('weightKg'))} kg · ${num(sum('volumeM3'), 2)} m³`}</span><span className="spacer"/>
                 <button type="submit" className={`btn ${note?.ok || filled.length ? 'filled' : 'tonal'}`} disabled={creating || reading}><Icon name="library_add_check"/> <span>{t('createBoth')}</span></button>
@@ -165,6 +174,8 @@ export function LoadDialog() {
         </form>
     </Modal>;
 }
+
+const TWIN_TEXT = {none: 'stateNone', started: 'stateStarted', ready: 'stateReady', done: 'stateDone'};
 
 function useSeconds(active: boolean): number {
     const [s, setS] = useState(0);

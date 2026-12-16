@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import {closeDrawerOnMobile, dropLocal, importReportFile, newReport, openAdmin, openDialog, openLocal, openReport, search, sendLocal, syncOutbox} from '../actions';
+import {closeDrawerOnMobile, dropLocal, importReportFile, newReport, openAdmin, openDialog, openLocal, openReport, removeReport, search, sendLocal, syncOutbox} from '../actions';
 import {percent, reportState} from '../lib/sheet';
 import {NARROW, set, tr, useApp, useT} from '../store';
 import type {OutboxItem, ReportSummary} from '../types';
@@ -51,7 +51,9 @@ function Container({container, list}: {container: string; list: ReportSummary[]}
             const s = r.sheet, state = reportState(r);
             return <section key={r.id} className={`visit ${openId === r.id ? 'current' : ''}`} data-state={state}>
                 {openId === r.id && <div className="visit-now"><i className="pulse"/>{t('workingNow')}</div>}
-                <div className="visit-head"><span className="visit-state"><Icon name={STATE_ICON[state]}/>{t(STATE_TEXT[state])}</span><span className="visit-date" dir="ltr">{r.unloadingDate}</span></div>
+                <div className="visit-head"><span className="visit-state"><Icon name={STATE_ICON[state]}/>{t(STATE_TEXT[state])}</span><span className="visit-date" dir="ltr">{r.unloadingDate}</span>
+                    {!closedReport(r) && <IconButton className="small-icon danger" icon="delete" title={t('removeFromList')}
+                        onClick={() => void removeReport(r, [t(STATE_TEXT[state]), s && t('reportHint', s.actual, s.declared)].filter(Boolean).join(', '))}/>}</div>
                 {s && <div className="visit-progress"><span className="bar"><i style={{width: `${percent(s.actual, s.declared)}%`}}/></span><span>{t('itemsDone', s.completedItems, s.items)}</span></div>}
                 {s && <DocButton view="sheet" icon="dashboard" title={t('sheetTally')} hint={t('sheetHint', s.items, s.declared)} active={active(r.id, 'sheet')} id={r.id}/>}
                 <DocButton view="report" icon="assignment" title={t('tallyReport')} hint={s ? t('reportHint', s.actual, s.declared) : t('reportHintPlain')} active={active(r.id, 'report')} id={r.id}/>
@@ -60,6 +62,7 @@ function Container({container, list}: {container: string; list: ReportSummary[]}
     </li>;
 }
 
+const closedReport = (r: ReportSummary) => r.status === 'CLOSED';              // a closed report is kept: the server refuses to delete it
 const STATE_ICON = {none: 'radio_button_unchecked', started: 'pending', ready: 'task_alt', done: 'lock'};
 const STATE_TEXT = {none: 'stateNone', started: 'stateStarted', ready: 'stateReady', done: 'stateDone'};
 

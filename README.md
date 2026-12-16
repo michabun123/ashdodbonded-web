@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v20)
+index.html              page; %BUILD% becomes the release number (v21)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -60,6 +60,13 @@ src/
 | Closed | green | report closed |
 
 The Sheet Tally has a green-blue tile, the Tally Report a violet one. The container that is open now has a blue banner and frame.
+
+### Photos, removing and duplicates
+
+- `PhotoBox` (camera or pictures from the device) is used twice: for the container itself (photo without a line number, on the
+  Sheet Tally page) and for one item (in its window). All photos also appear in the report and in its PDF / Word file.
+- The bin in the side list deletes a container with its documents, counts and photos. Closed reports have no bin: the server refuses (409).
+- Before creating, `findOpenReport` looks for the same container among the open reports and offers to open that one instead.
 
 ### Loading a Sheet Tally
 
@@ -120,7 +127,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`20.0.0` → `21.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`21.0.0` → `22.0.0`), build, and commit the result in both projects.
 
 ## Docker
 

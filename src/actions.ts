@@ -196,6 +196,26 @@ export async function deleteReport() {
     } catch (e) { fail(e); }
 }
 
+/** Removes a container from the side list, also when another one is open. `what` tells the user which of several it is. */
+export async function removeReport(r: ReportSummary, what: string) {
+    if (!confirm(tr('confirmRemove', r.containerNumber, what))) return;
+    try {
+        await flushSave();
+        await api(`${REPORTS}/${r.id}`, 'DELETE');
+        dropLocalOf(r.id);
+        if (get().current?.id === r.id) fillForm(null);
+        await loadList();
+        snack(tr('deleted'));
+    } catch (e) { fail(e); }
+}
+
+/** An open (not closed) report of the same container, whatever way its number is written. */
+export async function findOpenReport(container: string): Promise<ReportSummary | undefined> {
+    const same = (s: string) => s.replace(/[^a-z0-9]/gi, '').toUpperCase();
+    const page = await api<{content: ReportSummary[]}>(`${REPORTS}?size=50&q=${encodeURIComponent(container.trim())}`);
+    return [...page.content, ...get().reports].find(r => r.status !== 'CLOSED' && same(r.containerNumber) === same(container));
+}
+
 // ---------------------------------------------------------------- counting on the Sheet Tally (saved without a button)
 const itemAt = (line: number) => get().current?.sheet?.items.find(i => i.lineNo === line);
 
