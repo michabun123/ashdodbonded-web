@@ -1,7 +1,7 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, expect, it, vi} from 'vitest';
 import {App} from './App';
-import {approveItem, checkSession, fillForm, flushSave} from './actions';
+import {approveItem, checkSession, labelsPrinted, fillForm, flushSave} from './actions';
 import {get, set} from './store';
 import type {Report} from './types';
 
@@ -12,12 +12,14 @@ const report: Report = {
 };
 let calls: {url: string; method: string; body: unknown}[];
 let offline: boolean;
+let mailDown: boolean;
 const forklift = {id: 5, name: 'Forklift driver', icon: 'forklift', reportField: 'FORKLIFT_OPERATORS', active: true};
 let employees: object[];
 
 beforeEach(async () => {
     calls = [];
     offline = false;
+    mailDown = false;
     employees = [];
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async (url: string, o: RequestInit = {}) => {
@@ -26,7 +28,7 @@ beforeEach(async () => {
         if (offline) throw new TypeError('network');
         const json = (data: unknown) => new Response(JSON.stringify(data), {status: 200});
         if (url === '/api/auth/me') return json({username: 'anna', fullName: 'Anna', role: 'CLERK'});
-        if (url === '/api/v1/settings') return json({packageTypes: [{code: 'CTN', nameEn: 'Carton'}, {code: 'PAL', nameEn: 'Pallet'}], minColumns: 10, maxColumns: 40, sheetReading: false});
+        if (url === '/api/v1/settings') return json({packageTypes: [{code: 'CTN', nameEn: 'Carton'}, {code: 'PAL', nameEn: 'Pallet'}], minColumns: 10, maxColumns: 40, sheetReading: false, officeEmail: 'office@example.com'});
         if (url.startsWith('/api/v1/tally-reports?')) return json({content: []});
         if (url.startsWith('/api/v1/sheets/samples/')) return new Response(new Uint8Array([1]), {status: 200});
         if (url === '/api/v1/job-roles') return json([forklift]);
@@ -36,6 +38,8 @@ beforeEach(async () => {
             employees.push(added);
             return json(added);
         }
+        if (url.endsWith('/close')) return json({...report, status: 'CLOSED'});
+        if (url.endsWith('/send-to-office')) return mailDown ? new Response(JSON.stringify({detail: 'mail is down'}), {status: 502}) : new Response('', {status: 202});
         if (method === 'PUT') return json({...report, ...(body as object)});
         if (url === '/api/v1/sheets') return json(report);
         return json([]);
@@ -65,7 +69,7 @@ it('a number typed in the report moves the card', () => {
     act(() => set({view: 'sheet'}));
     const card = () => document.querySelector('.item-card[data-line="2"]')!.getAttribute('data-state');
     expect(card()).toBe('waiting');
-    act(() => approveItem(2));
+    act(() => { labelsPrinted(2); approveItem(2); });
     expect(card()).toBe('done');
 });
 
@@ -173,12 +177,12 @@ it('the side list follows the open container at once: red, yellow, green', () =>
     expect(visit()).toBe('none');
     type(1, 0, '4');
     expect(document.querySelector('.visit-progress')!.textContent).toBe('0 of 2 items');
-    act(() => approveItem(1));
+    act(() => { labelsPrinted(1); approveItem(1); });
     expect(visit()).toBe('started');
     expect(document.querySelector('.visit-progress')!.textContent).toBe('1 of 2 items');
     type(2, 0, '2');
     expect(visit()).toBe('started');                              // counted, not approved
-    act(() => approveItem(2));
+    act(() => { labelsPrinted(2); approveItem(2); });
     expect(visit()).toBe('ready');
     type(2, 0, '');
     expect(visit()).toBe('started');
@@ -194,6 +198,13 @@ it('asks to approve a complete item, but not while a number is being typed', () 
         type(1, 0, '40');
         pause();
         const popup = () => document.querySelector('.dialog.approve');
+        const printLabels = () => {
+            expect(popup()!.querySelector<HTMLButtonElement>('.approve-btn')!.disabled).toBe(true);
+            fireEvent.click(popup()!.querySelector('.ap-print')!);
+            expect(document.querySelectorAll('.ticket')).toHaveLength(1);        // one load of cartons = one pallet
+            fireEvent.click(document.querySelector('.dialog.labels .btn.filled')!);
+            expect(document.querySelector('.dialog.labels')).toBeNull();
+        };
         expect(popup()).toBeNull();
         type(1, 0, '4');
         pause();
@@ -203,14 +214,16 @@ it('asks to approve a complete item, but not while a number is being typed', () 
         expect(popup()).toBeNull();
         expect(get().form.lines[0].approved).toBe(false);
         fireEvent.click(document.querySelector('[data-line="1"] .tot-approve')!);
+        printLabels();
         fireEvent.click(popup()!.querySelector('.approve-btn')!);
         expect(popup()).toBeNull();
         expect(document.querySelector('[data-line="1"] .tot-ok')).not.toBeNull();
         expect(get().snack).toMatchObject({text: 'Completed: PIZZA OVEN', done: true});
         type(2, 0, '2');
         pause();
+        printLabels();
         fireEvent.click(popup()!.querySelector('.approve-btn')!);
-        expect(get().snack).toMatchObject({text: 'Everything is counted! 🎉', done: true});
+        expect(get().dialog).toBe('finish');
     } finally { vi.useRealTimers(); }
 });
 
@@ -238,6 +251,40 @@ it('a problem needs a note, marks the line and blocks the approval until it is s
     expect(row().dataset.state).toBe('waiting');
     expect(get().form.lines[0].note).toBe('one is missing');
     await act(flushSave);
+});
+
+it('partially done needs labels and a note; the finished tally goes to the office, also at the second try', async () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    type(1, 0, '3');                                              // 3 of 4
+    fireEvent.click(document.querySelector('#linesBody [data-line="1"] .partial-btn')!);
+    const popup = () => document.querySelector('.dialog.approve.partial');
+    const finish = () => popup()!.querySelector<HTMLButtonElement>('.approve-btn')!;
+    expect(finish().disabled).toBe(true);
+    fireEvent.click(popup()!.querySelector('.ap-print')!);
+    expect([...document.querySelectorAll('.ticket header')].map(x => x.textContent)).toEqual(['PIZZA OVEN1 / 1']);
+    expect(document.querySelector('.ticket p')!.textContent).toBe('Pallet 1 · 3 Carton');
+    fireEvent.click(document.querySelector('.dialog.labels .btn.filled')!);
+    fireEvent.click(finish());
+    expect(popup()!.querySelector('[role=alert]')).not.toBeNull();
+    fireEvent.change(document.querySelector('#apNote')!, {target: {value: 'one is lost'}});
+    fireEvent.click(finish());
+    expect(document.querySelector<HTMLElement>('#linesBody [data-line="1"]')!.dataset.state).toBe('partial');
+    type(2, 0, '2');
+    act(() => { labelsPrinted(2); approveItem(2); });
+    const last = () => document.querySelector('.dialog.finish');
+    expect(last()!.textContent).toContain('one is lost');
+    expect(last()!.textContent).toContain('office@example.com');
+    fireEvent.change(document.querySelector('#finNote')!, {target: {value: 'all in hall 2'}});
+    mailDown = true;
+    await act(async () => { fireEvent.submit(last()!.querySelector('form')!); });
+    await waitFor(() => expect(last()!.textContent).toContain('the e-mail was not sent'));
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, partial: true, labelsPrinted: 3, note: 'one is lost'}, {lineNo: 2, approved: true, labelsPrinted: 2}]});
+    expect(calls.find(x => x.url.endsWith('/close'))!.body).toEqual({note: 'all in hall 2'});
+    mailDown = false;
+    await act(async () => { fireEvent.submit(last()!.querySelector('form')!); });
+    await waitFor(() => expect(last()).toBeNull());
+    expect(calls.filter(x => x.url.endsWith('/close'))).toHaveLength(1);
 });
 
 it('a pallet number typed by hand stays', async () => {

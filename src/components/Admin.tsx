@@ -202,6 +202,7 @@ function Contacts() {
         return saveRow(url, id, {name, email, note: orNull(String(d.note)), defaultSelected: d.defaultSelected, active: d.active}, 'contactSaved', loadContacts);
     };
     return <>
+        <OfficeEmail/>
         <p className="hint panel-hint"><Icon name="info"/> <span>{t('mailContactsHint')}</span></p>
         <div className="table-wrap"><table className="tally dir-table">
             <Head><th>{t('contactName')}</th><th>{t('emailAddress')}</th><th>{t('contactNote')}</th><th className="c-chk">{t('defaultSelected')}</th><th className="c-chk">{t('active')}</th><th className="c-act2"/></Head>
@@ -212,6 +213,27 @@ function Contacts() {
             </tbody>
         </table></div>
     </>;
+}
+
+/** Every finished tally goes to this address. */
+function OfficeEmail() {
+    const saved = useApp(s => s.settings.officeEmail ?? '');
+    const t = useT(), [email, setEmail] = useState(saved);
+    useEffect(() => setEmail(saved), [saved]);
+    const save = async () => {
+        const address = email.trim();
+        if (address && !EMAIL.test(address)) return snack(tr('badEmail', address), true);
+        try {
+            await api('/api/v1/settings/office-email', 'PUT', {email: address});
+            await refreshSettings();
+            snack(tr('officeSaved'));
+        } catch (e) { fail(e); }
+    };
+    return <form className="office-email" noValidate onSubmit={e => { e.preventDefault(); void save(); }}>
+        <div><b>{t('officeEmail')}</b><small>{t('officeEmailHint')}</small></div>
+        <Field label={t('officeEmail')} dir="ltr" inputMode="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)}/>
+        <button type="submit" className="btn filled" disabled={email.trim() === saved}><Icon name="save"/> <span>{t('save')}</span></button>
+    </form>;
 }
 
 // ---------------------------------------------------------------- users of the app

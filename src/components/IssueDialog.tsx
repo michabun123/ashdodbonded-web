@@ -24,7 +24,7 @@ export function IssueDialog() {
             {item && <p className="is-diff"><span dir="ltr"><b>{num(actual)}</b> / {num(item.declared)}</span>
                 <strong>{diff < 0 ? t('issueLess', num(-diff)) : diff > 0 ? t('issueMore', num(diff)) : t('issueEqual')}</strong></p>}
             <h3><label htmlFor="isNote">{t('issueNote')}</label></h3>
-            <textarea id="isNote" rows={3} maxLength={500} dir="auto" disabled={readonly} placeholder={t('issueHint')} value={note} onChange={e => setNote(e.target.value)}/>
+            <textarea id="isNote" className="note-area" rows={3} maxLength={500} dir="auto" disabled={readonly} placeholder={t('issueHint')} value={note} onChange={e => setNote(e.target.value)}/>
             {asked && !text && <p className="al-missing" role="alert"><Icon name="error"/> {t('issueNeedsNote')}</p>}
             <h3>{t('itemPhotos')}</h3>
             <PhotoBox lineNo={no}/>

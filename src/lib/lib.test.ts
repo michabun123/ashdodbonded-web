@@ -8,6 +8,7 @@ import type {Settings} from '../types';
 import {barcodePath} from './barcode';
 import {calculate} from './calc';
 import {addLoad, formula, lineTotal, palletsOf, setCount, setDamage, toBody, toForm, totals} from './form';
+import type {Line} from './form';
 import {containerCheck, percent, reportState, stateOf} from './sheet';
 
 const settings: Settings = {packageTypes: [{code: 'CTN'}], minColumns: 2, maxColumns: 4};
@@ -74,7 +75,8 @@ describe('sheet', () => {
         expect(containerCheck('CSQU')).toBeNull();
     });
     it('knows the state of an item', () => {
-        expect([stateOf(0, 5, false), stateOf(2, 5, false), stateOf(5, 5, false), stateOf(5, 5, true), stateOf(6, 5, true), stateOf(5, 5, true, true)]).toEqual(['none', 'started', 'waiting', 'done', 'over', 'issue']);
+        const at = (n: number, more: Partial<Line> = {}) => stateOf({...setCount(toForm(null, settings), 1, 0, String(n), settings).lines[0], ...more}, 5);
+        expect([at(0), at(2), at(5), at(5, {approved: true}), at(6, {approved: true}), at(5, {approved: true, issue: true}), at(2, {partial: true}), at(2, {partial: true, note: 'lost'})]).toEqual(['none', 'started', 'waiting', 'done', 'over', 'issue', 'started', 'partial']);
         expect(percent(9, 5)).toBe(100);
     });
     it('draws a barcode only for text it can encode', () => {

@@ -4,8 +4,8 @@ import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
 import {addLoad, freeColumn, lineTotal, patchLine, setCount, setDamage, toBody, toForm, touchLine, type Form} from './lib/form';
-import {keepPallets, removeOneLoad} from './lib/packing';
-import {goodsName, liveProgress} from './lib/sheet';
+import {keepLabels, keepPallets, labelsOf, removeOneLoad} from './lib/packing';
+import {goodsName, liveProgress, stateOf} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
 import type {Employee, JobRole, MailContact, OutboxItem, Photo, Report, ReportBody, ReportSummary, Settings, SheetDraft, User} from './types';
@@ -185,7 +185,8 @@ export async function closeTally() {
     const counted = items.map(i => lineTotal(form.lines[i.lineNo - 1]));
     const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
     const differs = items.some((i, n) => counted[n] !== i.declared);
-    const waiting = liveProgress(items, form).waiting.length;
+    const {waiting: {length: waiting}, completedItems} = liveProgress(items, form);
+    if (items.length && completedItems === items.length) return set({dialog: 'finish'});
     if (!confirm(differs ? tr('closeMismatch', sum(counted), sum(items.map(i => i.declared))) : waiting ? tr('closeWaiting', waiting) : tr('confirmClose'))) return;
     try {
         await api(`${REPORTS}/${current.id}`, 'PUT', toBody(get().form));
@@ -260,7 +261,7 @@ function editItem(change: (f: Form) => Form) {
 }
 /** A change of one line in the table of the Tally Report. With a Sheet Tally behind it the item follows and it is saved by itself. */
 export function editLine(line: number, change: (f: Form) => Form, palletsByHand = false) {
-    const follow = (f: Form) => palletsByHand ? change(f) : keepPallets(f, change(f), line);
+    const follow = (f: Form) => keepLabels(f, palletsByHand ? change(f) : keepPallets(f, change(f), line), line);
     if (get().current?.sheet) editItem(follow); else editForm(follow);
 }
 /** From an item to its line in the Tally Report, with the window for the next load open. */
@@ -322,15 +323,55 @@ function askApproval(before: Form) {
 export const requestApproval = (...lines: number[]) => set(s => ({approving: [...new Set([...s.approving, ...lines])]}));
 /** "Not yet", or the answer was given: the popup goes on to the next complete item. */
 export const leaveApproval = (line: number) => set(s => ({approving: s.approving.filter(l => l !== line)}));
+/** Labels exist for what is counted now; another count needs other labels. */
+export const hasLabels = (line: number) => { const l = get().form.lines[line - 1]; return l.labelsPrinted === lineTotal(l); };
+/** For now a simulation: the labels are shown on the screen, "Print" only records that they were printed. */
+export function labelsPrinted(line: number) {
+    const {form} = get();
+    editItem(f => patchLine(f, line, {labelsPrinted: lineTotal(f.lines[line - 1])}));
+    snack(tr('labelsDone', labelsOf(form, line).length), false, undefined, true);
+}
+/** After the last item the tally itself can be finished. */
+function itemFinished(message: string) {
+    const is = liveProgress(get().current?.sheet?.items ?? [], get().form);
+    if (is.completedItems === is.items) set({dialog: 'finish', snack: null});
+    else snack(message, false, undefined, true);
+}
 /** The employee confirms that the item is complete: it turns green. The server records who did it. */
 export function approveItem(line: number) {
     leaveApproval(line);
     const {current, form} = get(), items = current?.sheet?.items ?? [], item = itemAt(line);
-    if (!item || isClosed() || !liveProgress(items, form).waiting.includes(line)) return;
+    if (!item || isClosed() || !liveProgress(items, form).waiting.includes(line) || !hasLabels(line)) return;
     editItem(f => patchLine(f, line, {approved: true}));
-    const is = liveProgress(items, get().form);
-    if (is.completedItems === is.items) snack(tr('allDone'), false, {label: tr('toReport'), run: () => set({snack: null, dialog: null, view: 'report'})}, true);
-    else snack(tr('itemDone', goodsName(item)), false, undefined, true);
+    itemFinished(tr('itemDone', goodsName(item)));
+}
+/** The item is finished with less than declared; the note says why. */
+export function finishPartially(line: number, note: string) {
+    leaveApproval(line);
+    const item = itemAt(line);
+    if (!item || isClosed() || !note || !hasLabels(line) || stateOf(get().form.lines[line - 1], item.declared) !== 'started') return;
+    editItem(f => patchLine(f, line, {note, partial: true}));
+    itemFinished(tr('itemPartial', goodsName(item)));
+}
+/**
+ * Closes the tally and sends it to the office. Two steps: when only the e-mail fails the tally stays closed, the window
+ * stays open and the same button sends again.
+ */
+export async function finishTally(note: string, send: boolean) {
+    try {
+        await flushSave();
+        const {current, form} = get();
+        if (!current) return;
+        if (!isClosed()) {
+            await api(`${REPORTS}/${current.id}`, 'PUT', toBody(form));
+            fillForm(await api<Report>(`${REPORTS}/${current.id}/close`, 'POST', {note}));
+            dropLocalOf(current.id);
+            await loadList().catch(() => {});
+        }
+        if (send) await api(`${REPORTS}/${current.id}/send-to-office`, 'POST');
+        set({dialog: null});
+        snack(tr(send ? 'sentToOffice' : 'tallyClosed'), false, undefined, true);
+    } catch (e) { fail(e); }
 }
 /** The window for a problem with an item: missing, less or more than declared, damaged. */
 export function openIssue(line: number) {
@@ -341,7 +382,7 @@ export function openIssue(line: number) {
 export function saveIssue(line: number, note: string) {
     if (isClosed()) return;
     set({dialog: null});
-    editLine(line, f => patchLine(f, line, {note, issue: true, approved: false}));
+    editLine(line, f => patchLine(f, line, {note, issue: true, approved: false, partial: false}));
     snack(tr('issueSaved', line));
 }
 /** The item goes back to what its count says; a complete one is offered for approval. The note and the photos stay. */
@@ -353,7 +394,7 @@ export function solveIssue(line: number, note: string) {
 }
 export const setItemNote = (line: number, note: string) => editItem(f => patchLine(f, line, {note}));
 export const removeLoad = (line: number, column: number) => editItem(f => removeOneLoad(f, line, column, get().settings));
-export const setItemType = (line: number, packageType: string) => editItem(f => keepPallets(f, patchLine(f, line, {packageType}), line));
+export const setItemType = (line: number, packageType: string) => editItem(f => keepLabels(f, keepPallets(f, patchLine(f, line, {packageType}), line), line));
 export const setItemDamage = (line: number, text: string) => editItem(f => setDamage(f, line, text));
 export function stepItem(by: number) {
     const lines = get().current?.sheet?.items.map(i => i.lineNo) ?? [];

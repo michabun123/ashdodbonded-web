@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v27)
+index.html              page; %BUILD% becomes the release number (v28)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -29,7 +29,7 @@ src/
   actions.ts            everything the app does: sign-in, open, save, count, load, share, offline
   types.ts              data exchanged with the server
   lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, outsideClick.ts, packing.ts
-  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, AddLoadDialog, ApproveDialog, IssueDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
+  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, AddLoadDialog, ApproveDialog, LabelsDialog, FinishDialog, IssueDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
                         Photos, Mail, Calc, Guide, Admin, Login, ScrollArrows, ui (shared parts)
   i18n/                 he.json, en.json, ru.json — the same keys in all three
   styles/               material.css, sheet.css, app.css
@@ -86,6 +86,11 @@ changes or removes its row.
   wait in `store.approving`. The pause is needed because "3" may be the beginning of "32", and no button has the focus, so an
   Enter typed after the number approves nothing. "Approve" turns the item green, "Not yet" leaves it at *waiting for approval*.
   Any other count of the line removes the approval (`setCount`). An approved line and card are light green.
+- **Labels:** `ApproveDialog` enables the approval only when `Line.labelsPrinted` equals the count. `LabelsDialog` draws one ticket per
+  pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
+- **Partially done:** the same `ApproveDialog` in yellow for an item in state *started*; the note is required (`finishPartially`).
+- **Finishing:** after the last item `itemFinished` opens `FinishDialog`; `finishTally` closes the report and then sends it to the
+  office, so a failed e-mail is repeated without closing again. The address is changed in `Admin` (`OfficeEmail`).
 - **Problem:** `IssueButton` opens `IssueDialog` (note required, `PhotoBox` for camera or gallery). `saveIssue` sets `Line.issue`, which
   wins over every other state in `stateOf`: light orange line and card, no approval popup. `solveIssue` clears it and, if the count is
   complete, the approval popup comes back. Photos are uploaded at once, also when the window is then cancelled.
@@ -171,7 +176,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`27.0.0` → `28.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`28.0.0` → `29.0.0`), build, and commit the result in both projects.
 
 ## Docker
 

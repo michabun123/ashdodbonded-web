@@ -27,10 +27,11 @@ export async function request(url: string, options: {method?: string; json?: unk
     throw new ApiError(problem?.detail || `HTTP ${res.status}`, false, problem?.errors ?? {});
 }
 
-/** JSON in, JSON out; null for "no content". */
+/** JSON in, JSON out; null for an empty answer (202 of an e-mail, 204). */
 export async function api<T>(url: string, method = 'GET', json?: unknown): Promise<T> {
     const res = await request(url, {method, json});
-    return (res.status === 204 ? null : await res.json()) as T;
+    const text = await res.text();
+    return (text ? JSON.parse(text) : null) as T;
 }
 
 export async function upload<T>(url: string, fields: [string, string | Blob, string?][]): Promise<T> {

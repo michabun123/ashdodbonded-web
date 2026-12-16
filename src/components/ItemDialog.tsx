@@ -21,7 +21,7 @@ export function ItemDialog() {
     const item = items.find(i => i.lineNo === no);
     if (!item) return null;
 
-    const count = loads(line).length, actual = lineTotal(line), state = stateOf(actual, item.declared, line.approved, line.issue), left = item.declared - actual, [label, icon] = ITEM_STATES[state];
+    const count = loads(line).length, actual = lineTotal(line), state = stateOf(line, item.declared), left = item.declared - actual, [label, icon] = ITEM_STATES[state];
     const keepDamage = () => { if (damage.trim() !== saved) setItemDamage(no, damage.trim()); };
     const keepNote = () => { if (note.trim() !== line.note) setItemNote(no, note.trim()); };
     const leave = (then: () => void) => { keepDamage(); keepNote(); then(); };
@@ -40,12 +40,14 @@ export function ItemDialog() {
             <div className="it-progress">
                 <div className="it-count" dir="ltr"><b>{num(actual)}</b><span>/ {num(item.declared)}</span></div>
                 <div className="it-state"><Icon name={icon}/>{t(label)}{left > 0 ? ` · ${t('remaining')} ${num(left)}` : left < 0 ? ` · +${num(-left)}` : ''}</div>
-                {state === 'done' && approval?.approvedBy && approval.approvedAt && <small className="it-by">{t('approvedBy', approval.approvedBy,
+                {(state === 'done' || state === 'partial') && approval?.approvedBy && approval.approvedAt && <small className="it-by">{t('approvedBy', approval.approvedBy,
                     new Date(approval.approvedAt).toLocaleString(lang === 'he' ? 'he-IL' : lang, {dateStyle: 'short', timeStyle: 'short'}))}</small>}
                 <div className="bar"><i style={{width: `${percent(actual, item.declared)}%`}}/></div>
             </div>
             {!readonly && state === 'waiting' && <div className="it-add"><button type="button" className="btn approve-btn" onClick={() => leave(() => requestApproval(no))}>
                 <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
+            {!readonly && state === 'started' && <div className="it-add"><button type="button" className="btn partial-btn" onClick={() => leave(() => requestApproval(no))}>
+                <Icon name="incomplete_circle"/> <span>{t('partialApprove')}</span></button></div>}
             {(!readonly || line.issue) && <div className="it-add"><IssueButton line={no} className={`btn ${line.issue || state === 'over' ? 'issue-btn' : 'outlined'}`} open={n => leave(() => openIssue(n))}/></div>}
             <h3><Icon name="forklift"/><span>{t('loadsTitle')}</span><span className="spacer"/>{count > 0 && <small>{t('palletsNow', palletsOf(line))}</small>}</h3>
             {count ? <Loads line={no}/> : <span className="hint">{t('noLoads')}</span>}

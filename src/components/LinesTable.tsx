@@ -51,7 +51,7 @@ const Row = memo(function Row({no, line, spare, types, lane, declared}: {no: num
     const lang = useApp(s => s.lang), closed = useApp(s => s.current?.status === 'CLOSED');
     const t = useT(), total = lineTotal(line), flash = useFlash<HTMLTableCellElement>(total);
     const type = line.packageType, patch = (p: Partial<Line>) => editLine(no, f => patchLine(f, no, p));
-    const lanes = Math.ceil(line.counts.length / lane), state = declared !== undefined ? stateOf(total, declared, line.approved, line.issue) : line.issue ? 'issue' : undefined;
+    const lanes = Math.ceil(line.counts.length / lane), state = declared !== undefined ? stateOf(line, declared) : line.issue ? 'issue' : undefined;
     const row = `${isFilled(line) ? 'filled' : ''} ${spare ? 'spare' : ''} ${no % 2 ? '' : 'alt'}`;
     const cells = (n: number) => Array.from({length: lane}, (_, i) => {
         const c = n * lane + i, v = line.counts[c];
@@ -74,6 +74,8 @@ const Row = memo(function Row({no, line, spare, types, lane, declared}: {no: num
         <td className="add" rowSpan={lanes}><button type="button" className="add-load" title={t('addLoad')} aria-label={`${t('addLoad')} ${no}`} tabIndex={-1} onClick={() => openAddLoad(no)}><span className="msr" aria-hidden="true">add</span></button></td>
         <td className="total" rowSpan={lanes} data-label={t('total')} ref={flash}><span className="tot-calc" dir="ltr">{formula(line)}</span><b className="tot-v">{total}</b>
             {state === 'done' && <span className="tot-ok" role="img" aria-label={t('stDone')} title={t('stDone')}><Icon name="check_circle"/></span>}
+            {state === 'partial' && <span className="tot-ok" role="img" aria-label={t('stPartial')} title={t('stPartial')}><Icon name="incomplete_circle"/></span>}
+            {state === 'started' && !closed && <button type="button" className="tot-approve partial-btn" title={t('partialApprove')} aria-label={`${t('partialApprove')} ${no}`} onClick={() => requestApproval(no)}><Icon name="incomplete_circle"/></button>}
             {state === 'waiting' && !closed && <button type="button" className="tot-approve" title={t('approveItem')} aria-label={`${t('approveItem')} ${no}`} onClick={() => requestApproval(no)}><Icon name="check"/></button>}</td>
         <td className="pal" rowSpan={lanes} data-label={t('pallets')}>
             <input type="number" min="0" inputMode="numeric" data-f="pallets" aria-label={t('pallets')} className={!line.manualPallets && loads(line).length ? 'auto' : ''}

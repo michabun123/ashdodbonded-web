@@ -1,6 +1,6 @@
 /* SHEET TALLY: item cards, item popup, loading page, history by container.
    State colours: red = not started, yellow = in progress, green = completed, purple = more than declared,
-   orange = a problem was recorded.
+   orange = a problem was recorded, light yellow = partially done.
    Every state also has its own icon and word, so colour is never the only sign. */
 :root {
     --st-none: #d93025;    --st-none-bg: #fdeceb;    --st-none-ink: #a3190f;
@@ -8,6 +8,7 @@
     --st-done: #1e8e3e;    --st-done-bg: #e2f5e7;    --st-done-ink: #11622a;
     --st-over: #8430ce;    --st-over-bg: #f3e8fd;    --st-over-ink: #681da8;
     --st-issue: #e8710a;   --st-issue-bg: #ffe9d6;   --st-issue-ink: #8f3f00;
+    --st-partial: #d4b106;   --st-partial-bg: #fffbd1;   --st-partial-ink: #5c4c00;
     --track: #e3e7ee;
 }
 :root[data-theme="dark"] {
@@ -16,6 +17,7 @@
     --st-done: #6dd58c;    --st-done-bg: #0f3f20;    --st-done-ink: #b5f0c6;
     --st-over: #c58af9;    --st-over-bg: #3c2358;    --st-over-ink: #e6ccff;
     --st-issue: #ffa860;   --st-issue-bg: #4d2a0e;   --st-issue-ink: #ffd9b8;
+    --st-partial: #e8d44d;   --st-partial-bg: #3d3a0c;   --st-partial-ink: #fff3a1;
     --track: #343b45;
 }
 [data-state="none"]    { --st: var(--st-none);    --st-bg: var(--st-none-bg);    --st-ink: var(--st-none-ink); }
@@ -23,6 +25,7 @@
 [data-state="done"], [data-state="ready"] { --st: var(--st-done);    --st-bg: var(--st-done-bg);    --st-ink: var(--st-done-ink); }
 [data-state="over"]    { --st: var(--st-over);    --st-bg: var(--st-over-bg);    --st-ink: var(--st-over-ink); }
 [data-state="issue"]   { --st: var(--st-issue);   --st-bg: var(--st-issue-bg);   --st-ink: var(--st-issue-ink); }
+[data-state="partial"] { --st: var(--st-partial); --st-bg: var(--st-partial-bg); --st-ink: var(--st-partial-ink); }
 
 .bar { display: block; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--st, var(--md-primary)); transition: width .35s ease, background .35s; }
@@ -68,6 +71,7 @@
 .state-filters [data-filter=done] { --c: var(--st-done); }
 .state-filters [data-filter=over] { --c: var(--st-over); }
 .state-filters [data-filter=issue] { --c: var(--st-issue); }
+.state-filters [data-filter=partial] { --c: var(--st-partial); }
 .state-filters button[aria-pressed=true] { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
 
 /* ---------- item cards ---------- */
@@ -333,11 +337,11 @@
 .al-missing { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--st-none-bg); color: var(--st-none-ink); font-weight: 600; text-align: center; }
 
 /* ---------- a finished item is light green, one with a problem light orange: the line, the card ---------- */
-.tally #linesBody tr:is([data-state=done], [data-state=issue]), .tally #linesBody tr:is([data-state=done], [data-state=issue]) td { background: var(--st-bg); }
-.tally #linesBody tr:is([data-state=done], [data-state=issue]) td.no { background: var(--st-ink) !important; color: var(--surface-1) !important; }
-.tally #linesBody tr:is([data-state=done], [data-state=issue]) td.total { color: var(--st-ink); }
-.item-card:is([data-state=done], [data-state=issue]) { background: var(--st-bg); border-color: var(--st); }
-.item-card:is([data-state=done], [data-state=issue]) :is(.ic-icon, .load-line) { background: var(--surface-1); }
+.tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]), .tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]) td { background: var(--st-bg); }
+.tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]) td.no { background: var(--st-ink) !important; color: var(--surface-1) !important; }
+.tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]) td.total { color: var(--st-ink); }
+.item-card:is([data-state=done], [data-state=issue], [data-state=partial]) { background: var(--st-bg); border-color: var(--st); }
+.item-card:is([data-state=done], [data-state=issue], [data-state=partial]) :is(.ic-icon, .load-line) { background: var(--surface-1); }
 
 /* ---------- a problem with an item ---------- */
 .btn.issue-btn { background: #b84a00; color: #fff; }
@@ -346,8 +350,8 @@
 .dialog.issue h3 { margin: 16px 0 8px; font-size: 15px; }
 .dialog.issue .al-line .msr { flex: none; }
 .dialog.issue .ap-actions { margin-top: 16px; }
-.dialog.issue textarea { display: block; box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--md-outline); border-radius: 12px; background: var(--surface-1); color: inherit; font: inherit; font-size: 16px; resize: vertical; }
-.dialog.issue textarea:focus { outline: 2px solid var(--st-issue); outline-offset: -1px; }
+.note-area { display: block; box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--md-outline); border-radius: 12px; background: var(--surface-1); color: inherit; font: inherit; font-size: 16px; resize: vertical; }
+.note-area:focus { outline: 2px solid var(--st, var(--md-primary)); outline-offset: -1px; }
 .is-diff { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--st-bg); color: var(--st-ink); font-size: 17px; }
 .is-diff b { font-size: 28px; line-height: 1; }
 .ic-quick { grid-template-columns: 1fr 1.5fr 56px; }
@@ -361,5 +365,37 @@
 .note-issue .msr { font-size: 19px; }
 @media (max-width: 640px) {
     .note-issue { width: 44px; height: 44px; margin-inline-start: 8px; }
-    .tally #linesBody tr:is([data-state=done], [data-state=issue]) { border-color: var(--st); }
+    .tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]) { border-color: var(--st); }
 }
+
+/* ---------- labels, partially done, finishing the tally ---------- */
+.btn.partial-btn, .tot-approve.partial-btn { background: #ffe45c; color: #453a00; }
+.btn.partial-btn:hover { background: #f7d72f; }
+.dialog.approve { max-height: 96dvh; overflow-y: auto; }
+.dialog.approve.partial { border-top-color: var(--st-partial); background: var(--st-partial-bg); }
+.dialog.approve.partial :is(.ap-icon, .ap-missing, .load-line, .btn.outlined) { background: var(--surface-1); }
+.btn.approve-btn:disabled { opacity: .4; cursor: not-allowed; }
+.ap-first { text-align: center; color: var(--md-on-surface-variant); }
+.ap-missing { padding: 4px 14px; border-radius: 12px; background: var(--st-bg); color: var(--st-ink); font-weight: 700; }
+.ap-why { width: 100%; text-align: start; }
+.ap-why label { display: block; margin-bottom: 6px; font-weight: 600; }
+.ic-partial .btn { min-height: 44px; }
+.ic-partial { padding-top: 10px; }
+.dialog.labels { width: min(760px, 96vw); max-height: 92dvh; background: var(--surface-1); color: var(--md-on-surface); }
+.dialog.labels[open] { display: flex; flex-direction: column; }
+.label-sheet { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; padding: 12px; border-radius: 14px; background: var(--md-surface-container); }
+.ticket { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px dashed #8a8f98; border-radius: 8px; background: #fff; color: #111; content-visibility: auto; contain-intrinsic-size: auto 130px; }
+.ticket header { display: flex; justify-content: space-between; gap: 8px; }
+.ticket header b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket header span { flex: none; font-weight: 700; }
+.ticket p { margin: 0; font-size: 15px; font-weight: 600; }
+.ticket small { color: #555; text-align: start; }
+.ticket .barcode-box { padding: 0; background: none; }
+.fin-partial { width: 100%; margin: 0; padding: 10px 12px; box-sizing: border-box; list-style: none; border-radius: 14px; background: var(--st-bg); color: var(--st-ink); text-align: start; }
+.fin-partial li { display: flex; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
+.fin-partial .msr { flex: none; }
+.fin-office { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.office-email { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px 16px; border-radius: 16px; background: var(--md-surface-container); }
+.office-email > div:first-child { flex: 1 1 200px; }
+.office-email small { display: block; color: var(--md-on-surface-variant); }
+.office-email .field { flex: 2 1 260px; margin: 0; }

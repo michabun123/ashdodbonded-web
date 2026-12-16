@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {LineData, RemarkData, Settings} from '../types';
 import {addLoad, loads, palletsOf, patchLine, setCount, toForm, type Form} from './form';
-import {keepPallets, loadLines, partsOf, removeOneLoad} from './packing';
+import {keepLabels, keepPallets, labelsOf, loadLines, partsOf, removeOneLoad} from './packing';
 
 const settings = {packageTypes: [{code: 'CASE'}, {code: 'PAL'}, {code: 'CTN'}], minColumns: 10, maxColumns: 12} as unknown as Settings;
 const line = (packageType: string, counts: number[], pallets: number | null = null, quantityRemark = ''): Form => toForm({direction: 'IMPORT',
@@ -44,6 +44,18 @@ describe('removing a load', () => {
     });
 });
 
+it('labels are per pallet, not per carton', () => {
+    const labels = (f: Form) => labelsOf(f, 1).map(l => [l.pallet, l.qty]);
+    expect(labels(line('CTN', [15, 15, 5]))).toEqual([[1, 15], [2, 15], [3, 5]]);       // 35 cartons, 3 labels
+    expect(labels(line('PAL', [2, 1], 3))).toHaveLength(3);
+    expect(labels(line('CAGE', [2], 1))).toHaveLength(2);
+    expect(labels(line('CTN', [35], 3))).toEqual([[1, null], [2, null], [3, null]]);    // three pallets typed by hand
+});
+it('another number of pallets takes back the labels and the approval', () => {
+    const f = patchLine(line('CTN', [15, 15, 5]), 1, {approved: true, labelsPrinted: 35});
+    expect(keepLabels(f, patchLine(f, 1, {pallets: '4', manualPallets: true}), 1).lines[0]).toMatchObject({approved: false, labelsPrinted: 0});
+    expect(keepLabels(f, patchLine(f, 1, {note: 'x'}), 1).lines[0]).toMatchObject({approved: true, labelsPrinted: 35});
+});
 it('a load on a pallet line counts as that many pallets', () => {
     const before = patchLine(toForm(null, settings), 1, {packageType: 'PAL'}), after = addLoad(before, 1, 3, 'M', settings)!.form;
     expect(palletsOf(keepPallets(before, after, 1).lines[0])).toBe('3');

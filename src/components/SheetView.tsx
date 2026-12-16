@@ -21,16 +21,13 @@ export function SheetView() {
     const readonly = useReadonly(), t = useT();
     const items = sheet.items.map(item => {
         const actual = lineTotal(lines[item.lineNo - 1]);
-        return {item, actual, state: stateOf(actual, item.declared, lines[item.lineNo - 1].approved, lines[item.lineNo - 1].issue)};
+        return {item, actual, state: stateOf(lines[item.lineNo - 1], item.declared)};
     });
     const sum = (f: (i: typeof items[number]) => number) => items.reduce((a, i) => a + f(i), 0);
     const declared = sum(i => i.item.declared), counted = sum(i => i.actual), left = sum(i => Math.max(0, i.item.declared - i.actual));
     const amount = (s: ItemState) => items.filter(i => i.state === s).length;
     const share = percent(declared - left, declared), shown = items.filter(i => filter === 'all' || filter === i.state);
-    const toReport = () => {
-        set({view: 'report'});
-        setTimeout(() => document.getElementById('btnClose')?.scrollIntoView({block: 'center'}));
-    };
+    const finished = amount('done') + amount('partial') === items.length;
     const stat = (icon: string, value: string | number, label: string) => <div className="st"><Icon name={icon}/><b>{value}</b><small>{t(label)}</small></div>;
     return <section className="sheet-view">
         <header className="sheet-hero">
@@ -39,7 +36,7 @@ export function SheetView() {
                 <Facts sheet={sheet}/>
                 <Originals sheetId={sheet.id}/>
             </div>
-            <div className="ring" style={{'--p': share} as React.CSSProperties} data-state={amount('over') ? 'over' : amount('done') === items.length ? 'done' : counted ? 'started' : 'none'}>
+            <div className="ring" style={{'--p': share} as React.CSSProperties} data-state={amount('over') ? 'over' : finished ? 'done' : counted ? 'started' : 'none'}>
                 <b dir="ltr">{left ? Math.min(share, 99) : share}%</b><small>{t('counted')}</small></div>
         </header>
         <section className="cont-photos">
@@ -47,13 +44,13 @@ export function SheetView() {
             <div className="cp-text"><b>{t('containerPhotos')}</b><small>{t('containerPhotosHint')}</small></div>
             <PhotoBox lineNo={null}/>
         </section>
-        {amount('done') === items.length && !readonly && <div className="all-done">
+        {finished && !readonly && <div className="all-done">
             <div><b>{t('allDone')}</b><span>{t('allDoneHint')}</span></div>
-            <button type="button" className="btn filled" onClick={toReport}><Icon name="assignment_turned_in"/> <span>{t('toReport')}</span></button>
+            <button type="button" className="btn filled" onClick={() => set({dialog: 'finish'})}><Icon name="send"/> <span>{t('finishSend')}</span></button>
         </div>}
         <div className="state-filters">
             {([['all', items.length, 'all', 'apps'], ...(Object.keys(ITEM_STATES) as ItemState[]).map(k => [k, amount(k), ...ITEM_STATES[k]])] as ['all' | ItemState, number, string, string][])
-                .filter(([k, n]) => k !== 'over' && k !== 'waiting' && k !== 'issue' || n)
+                .filter(([k, n]) => k !== 'over' && k !== 'waiting' && k !== 'issue' && k !== 'partial' || n)
                 .map(([k, n, label, icon]) => <button key={k} type="button" data-filter={k} aria-pressed={filter === k} onClick={() => set({filter: k})}><Icon name={icon}/>{t(label)}<b>{n}</b></button>)}
         </div>
         <div className="item-cards">
@@ -96,6 +93,8 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
             <IssueButton line={item.lineNo} className="q-issue"/>
         </div>}
         {!readonly && (state === 'over' || state === 'issue' && actual >= item.declared) && <div className="ic-approve"><IssueButton line={item.lineNo} className="btn issue-btn"/></div>}
+        {!readonly && state === 'started' && <div className="ic-approve ic-partial"><button type="button" className="btn partial-btn" aria-label={`${t('partialApprove')}: ${name}`} onClick={() => requestApproval(item.lineNo)}>
+            <Icon name="incomplete_circle"/> <span>{t('partialApprove')}</span></button></div>}
         {!readonly && state === 'waiting' && <div className="ic-approve"><button type="button" className="btn approve-btn" aria-label={`${t('approveItem')}: ${name}`} onClick={() => requestApproval(item.lineNo)}>
             <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
     </article>;

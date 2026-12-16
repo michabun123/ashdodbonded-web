@@ -5,6 +5,7 @@ import {ApproveDialog} from './components/ApproveDialog';
 import {CalcDialog, useCalcTarget} from './components/Calc';
 import {Drawer} from './components/Drawer';
 import {GuideDialog} from './components/Guide';
+import {FinishDialog} from './components/FinishDialog';
 import {IssueDialog} from './components/IssueDialog';
 import {ItemDialog} from './components/ItemDialog';
 import {LoadDialog} from './components/LoadDialog';
@@ -35,6 +36,7 @@ export function App() {
         {dialog === 'item' && <ItemDialog/>}
         {dialog === 'addLoad' && <AddLoadDialog/>}
         {dialog === 'issue' && <IssueDialog/>}
+        {dialog === 'finish' && <FinishDialog/>}
         {dialog === 'load' && <LoadDialog/>}
         {dialog === 'admin' && <Admin/>}
         {dialog === 'mail' && <MailDialog/>}

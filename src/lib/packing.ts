@@ -73,6 +73,26 @@ export function keepPallets(before: Form, after: Form, line: number): Form {
     return patchLine(after, line, {manualPallets, pallets: manualPallets ? String(pallets) : ''});
 }
 
+/** One label: the pallet it is for and what stands on it. Null = not known (number of pallets typed by hand) or a piece by itself. */
+export interface Label { pallet: number | null; qty: number | null; type: string }
+/**
+ * Labels (madbekot) go on what the forklift moves: 35 cartons as 15 + 15 + 5 are three pallets, so three labels. Pallets,
+ * cages and cradles get one each. A number of pallets typed by hand wins over the loads.
+ */
+export function labelsOf(f: Form, line: number): Label[] {
+    const l = f.lines[line - 1], typed = Number(palletsOf(l)) || 0;
+    if (typed && typed !== expectedPallets(f, line)) return Array.from({length: typed}, (_, i) => ({pallet: i + 1, qty: null, type: l.packageType}));
+    let pallet = 0;
+    return loadLines(f, line).flatMap((x): Label[] => standsAlone(x.type) ? Array.from({length: x.qty}, () => ({pallet: null, qty: null, type: x.type}))
+        : x.qty ? [{pallet: ++pallet, qty: x.qty, type: x.type}] : []);
+}
+/** Another number of labels (other package type, pallets typed by hand) needs printing and approving again. */
+export function keepLabels(before: Form, after: Form, line: number): Form {
+    const l = after.lines[line - 1];
+    return (l.labelsPrinted || l.approved || l.partial) && labelsOf(before, line).length !== labelsOf(after, line).length
+        ? patchLine(after, line, {labelsPrinted: 0, approved: false, partial: false}) : after;
+}
+
 const dropPart = (f: Form, line: number, text: string): Form => {
     const all = remarkOf(f, line).split(SEPARATOR), at = all.lastIndexOf(text);
     return at < 0 ? f : setRemark(f, line, all.filter((_, i) => i !== at).join(SEPARATOR));

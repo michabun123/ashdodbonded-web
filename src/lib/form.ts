@@ -14,8 +14,9 @@ export type TextField = typeof TEXT_FIELDS[number];
 export type YesNoField = typeof YES_NO[number];
 const NUMERIC = new Set<string>(['pageNumber', 'pageCount']);
 
-/** counts: whole lanes of Form.lane cells. approved: an employee confirmed that the item is complete. issue: a problem was recorded, the note says what it is. */
-export interface Line { packageType: string; marks: string; counts: string[]; pallets: string; manualPallets: boolean; note: string; approved: boolean; issue: boolean }
+/** counts: whole lanes of Form.lane cells. approved: an employee confirmed that the item is complete. issue: a problem was recorded, the note says what it is.
+ *  labelsPrinted: the count for which labels were printed (the labels themselves are per pallet, see labelsOf). partial: finished with less than declared, the note says why. */
+export interface Line { packageType: string; marks: string; counts: string[]; pallets: string; manualPallets: boolean; note: string; approved: boolean; issue: boolean; labelsPrinted: number; partial: boolean }
 export interface Remark { key: number; lineNo: string; damage: string; quantity: string; keep: boolean }
 export interface Form {
     direction: 'IMPORT' | 'EXPORT'; text: Record<TextField, string>; yesNo: Record<YesNoField, '' | 'true' | 'false'>;
@@ -52,7 +53,7 @@ export function formula(l: Line): string {
 }
 
 // ---------------------------------------------------------------- changes
-const blankLine = (lane: number): Line => ({packageType: '', marks: '', counts: Array(lane).fill(''), pallets: '', manualPallets: false, note: '', approved: false, issue: false});
+const blankLine = (lane: number): Line => ({packageType: '', marks: '', counts: Array(lane).fill(''), pallets: '', manualPallets: false, note: '', approved: false, issue: false, labelsPrinted: 0, partial: false});
 /** Every line has its own lanes: as many as its loads need, and one more as soon as no cell is free (up to the maximum). */
 function inLanes(counts: string[], lane: number, max: number): string[] {
     const used = counts.findLastIndex(v => v !== '') + 1;
@@ -74,8 +75,8 @@ export function touchLine(f: Form, line: number, s: Settings, counting = true): 
 export function setCount(f: Form, line: number, column: number, value: string, s: Settings): Form {
     const l = f.lines[line - 1];
     if (l.counts[column] === value) return f;
-    // another count needs another approval
-    return patchLine(f, line, {approved: false, counts: inLanes(l.counts.map((v, i) => i === column ? value : v), f.lane, s.maxColumns)});
+    // another count needs other labels and another approval
+    return patchLine(f, line, {approved: false, partial: false, labelsPrinted: 0, counts: inLanes(l.counts.map((v, i) => i === column ? value : v), f.lane, s.maxColumns)});
 }
 
 /** The next free cell of a line; -1 when the line is full. */
@@ -109,6 +110,8 @@ export function toForm(data: Partial<ReportBody> | null, s: Settings, storekeepe
         line.note = l.note ?? '';
         line.approved = l.approved === true;
         line.issue = l.issue === true;
+        line.labelsPrinted = l.labelsPrinted ?? 0;
+        line.partial = l.partial === true;
         line.pallets = l.pallets == null ? '' : String(l.pallets);
         line.manualPallets = l.pallets != null && l.pallets !== loads(line).length;
         return line;
@@ -129,7 +132,7 @@ export function toBody(f: Form): ReportBody {
     body.lines = f.lines.flatMap((l, i) => isFilled(l) ? [{
         lineNo: i + 1, packageType: l.packageType || null, marks: l.marks || null,
         counts: l.counts.map(v => v === '' ? null : Number(v)), pallets: palletsOf(l) === '' ? null : Number(palletsOf(l)),
-        note: l.note.trim() || null, approved: l.approved, issue: l.issue
+        note: l.note.trim() || null, approved: l.approved, issue: l.issue, labelsPrinted: l.labelsPrinted, partial: l.partial
     }] : []);
     body.remarks = f.remarks.filter(r => r.damage || r.quantity)
         .map(r => ({lineNo: Number(r.lineNo) || 1, damageRemark: r.damage || null, quantityRemark: r.quantity || null}));
