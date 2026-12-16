@@ -81,11 +81,11 @@ it('loading starts with the two sample files; own files in other formats replace
     expect([...document.querySelectorAll('.file-chip')].map(c => c.textContent)).toEqual([expect.stringContaining('list.xlsx'), expect.stringContaining('page.pdf'), expect.stringContaining('p.heic')]);
 });
 
-it('the header slides away on the way down and comes back on the way up; arrows appear', () => {
+it('the header stays while scrolling both ways; arrows appear', () => {
     const scroll = (y: number) => act(() => { Object.defineProperty(window, 'scrollY', {value: y, configurable: true}); window.dispatchEvent(new Event('scroll')); });
     const away = () => document.querySelector('.top-app-bar')!.classList.contains('away');
     scroll(400);
-    expect(away()).toBe(true);
+    expect(away()).toBe(false);
     expect((screen.getByRole('button', {name: 'Go to the top'}) as HTMLButtonElement).disabled).toBe(false);
     scroll(300);
     expect(away()).toBe(false);
@@ -117,13 +117,6 @@ it('removing from the list deletes that container and keeps the open one', async
     await act(async () => { fireEvent.click(buttons[1]); });
     await waitFor(() => expect(calls.filter(c => c.method === 'DELETE').map(c => c.url)).toEqual(['/api/v1/tally-reports/8']));
     expect(get().current?.id).toBe(7);
-});
-
-it('the header is never hidden by scrolling', () => {
-    const header = document.querySelector('.top-app-bar')!, before = header.className;
-    vi.stubGlobal('scrollY', 900);
-    fireEvent.scroll(window);
-    expect(header.className).toBe(before);
 });
 
 it('the language menu survives its own opening click, changes the language and closes', () => {
