@@ -344,5 +344,21 @@
   "createAnyway": "Create one more",
   "itemPhotos": "Photos of this item",
   "containerPhotos": "Container photos",
-  "containerPhotosHint": "Doors, seal, container number"
+  "containerPhotosHint": "Doors, seal, container number",
+  "addWhat": "What are you adding?",
+  "modeUnits": "Packages",
+  "modePallets": "Pallets",
+  "modePalletsWith": "Pallets with packages on them",
+  "modeOther": "Another type",
+  "howManyPallets": "Pallets",
+  "onEach": "On each pallet",
+  "insideType": "What is on the pallet?",
+  "countWhat": "Count towards the declared number:",
+  "packed": "Item {0}: added {1}",
+  "newType": "New type",
+  "newTypeCode": "Code, e.g. DRUM",
+  "newTypeName": "Name",
+  "saveType": "Add type",
+  "removePart": "Remove this together with its count",
+  "palletsNow": "Pallets: {0}"
 }

@@ -2,7 +2,8 @@
 import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
-import {addLoad, lineTotal, patchLine, setCount, setDamage, toBody, toForm, type Form} from './lib/form';
+import {addLoad, lineTotal, patchLine, setDamage, toBody, toForm, type Form} from './lib/form';
+import {addPacking, keepPallets, removeOneLoad, removePart, type Packing} from './lib/packing';
 import {goodsName} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
@@ -225,7 +226,7 @@ export function countItem(line: number, qty: number) {
     if (!item || isClosed() || !(qty > 0)) return;
     const counted = addLoad(form, line, qty, item.marks || goodsName(item), settings);
     if (!counted) return snack(tr('tooManyLoads'), true);
-    set({form: counted.form});
+    set({form: keepPallets(form, counted.form, line)});
     queueSave();
     if (navigator.userActivation?.isActive) navigator.vibrate?.(15);
     const report = current!.id;
@@ -240,8 +241,30 @@ export const countRest = (line: number) => {
 };
 /** A change made on a Sheet Tally card or in its popup: applied and saved by itself. */
 function editItem(change: (f: Form) => Form) { editForm(change); queueSave(); }
-export const removeLoad = (line: number, column: number) => editItem(f => setCount(f, line, column, '', get().settings));
-export const setItemType = (line: number, packageType: string) => editItem(f => patchLine(f, line, {packageType}));
+export const removeLoad = (line: number, column: number) => editItem(f => removeOneLoad(f, line, column, get().settings));
+export const setItemType = (line: number, packageType: string) => editItem(f => keepPallets(f, patchLine(f, line, {packageType}), line));
+export const removePacking = (line: number, text: string) => editItem(f => removePart(f, line, text, get().settings));
+/** Pallets, pallets with cartons, or packages of another type, added in the popup of an item. */
+export function packItem(line: number, p: Packing): boolean {
+    const {form, settings} = get(), item = itemAt(line);
+    if (!item || isClosed() || !(p.qty > 0) || (p.inside && !(p.inside.qty > 0))) return false;
+    const packed = addPacking(form, line, p, item.marks || goodsName(item), settings);
+    if (!packed) { snack(tr('tooManyLoads'), true); return false; }
+    set({form: packed});
+    queueSave();
+    snack(tr('packed', line, `${p.qty} ${p.type}${p.inside ? ` × ${p.inside.qty} ${p.inside.type}` : ''}`), false,
+        {label: tr('undo'), run: () => { set({snack: null}); if (get().form === packed) { set({form}); queueSave(); } }});
+    return true;
+}
+/** A package type that is not in the list yet (administrators). */
+export async function addPackageType(code: string, name: string): Promise<string | null> {
+    try {
+        const type = await api<{code: string}>('/api/v1/package-types', 'POST', {code: code.trim().toUpperCase(), name: name.trim() || null, icon: 'package_2', active: true});
+        await refreshSettings();
+        snack(tr('ptSaved'));
+        return type.code;
+    } catch (e) { fail(e); return null; }
+}
 export const setItemDamage = (line: number, text: string) => editItem(f => setDamage(f, line, text));
 export function stepItem(by: number) {
     const lines = get().current?.sheet?.items.map(i => i.lineNo) ?? [];

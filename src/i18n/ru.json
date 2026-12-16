@@ -344,5 +344,21 @@
   "createAnyway": "Создать ещё один",
   "itemPhotos": "Фото этой позиции",
   "containerPhotos": "Фото контейнера",
-  "containerPhotosHint": "Двери, пломба, номер контейнера"
+  "containerPhotosHint": "Двери, пломба, номер контейнера",
+  "addWhat": "Что добавляем?",
+  "modeUnits": "Места",
+  "modePallets": "Паллеты",
+  "modePalletsWith": "Паллеты с местами",
+  "modeOther": "Другой тип",
+  "howManyPallets": "Паллет",
+  "onEach": "На каждой паллете",
+  "insideType": "Что на паллете?",
+  "countWhat": "Считать к заявленному:",
+  "packed": "Позиция {0}: добавлено {1}",
+  "newType": "Новый тип",
+  "newTypeCode": "Код, например DRUM",
+  "newTypeName": "Название",
+  "saveType": "Добавить тип",
+  "removePart": "Удалить вместе с подсчётом",
+  "palletsNow": "Паллет: {0}"
 }

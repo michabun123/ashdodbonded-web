@@ -344,5 +344,21 @@
   "createAnyway": "יצירת עוד אחת",
   "itemPhotos": "תמונות הפריט",
   "containerPhotos": "תמונות המכולה",
-  "containerPhotosHint": "דלתות, סגר, מספר מכולה"
+  "containerPhotosHint": "דלתות, סגר, מספר מכולה",
+  "addWhat": "מה מוסיפים?",
+  "modeUnits": "אריזות",
+  "modePallets": "משטחים",
+  "modePalletsWith": "משטחים עם אריזות",
+  "modeOther": "סוג אחר",
+  "howManyPallets": "משטחים",
+  "onEach": "על כל משטח",
+  "insideType": "מה על המשטח?",
+  "countWhat": "לספור מול המוצהר:",
+  "packed": "פריט {0}: נוספו {1}",
+  "newType": "סוג חדש",
+  "newTypeCode": "קוד, למשל DRUM",
+  "newTypeName": "שם",
+  "saveType": "הוספת סוג",
+  "removePart": "הסרה יחד עם הספירה",
+  "palletsNow": "משטחים: {0}"
 }

@@ -20,7 +20,7 @@ Live: https://ashdodbonded.mnjlabs.com
 ## Project structure
 
 ```
-index.html              page; %BUILD% becomes the release number (v21)
+index.html              page; %BUILD% becomes the release number (v22)
 vite.config.ts          build into the server project, dev proxy, service worker file list
 public/                 icons, flags, manifest, theme-init.js (sets the theme before the first paint)
 src/
@@ -60,6 +60,22 @@ src/
 | Closed | green | report closed |
 
 The Sheet Tally has a green-blue tile, the Tally Report a violet one. The container that is open now has a blue banner and frame.
+
+### Pallets and mixed packages
+
+`AddPackages` (item window) adds packages, whole pallets, pallets with packages on them, or packages of another type. The rules
+are in `lib/packing.ts`. There is no extra table: the count is in the load columns, and what the columns cannot say is written
+into the **quantity remark** of the line, so it also prints.
+
+| Added | Loads | Line type | Pallets | Remark |
+|---|---|---|---|---|
+| 4 pallets | `4` | PAL | 4 | – |
+| 3 pallets × 20 cartons, cartons counted | `20, 20, 20` | CTN | 3 | `3 PAL × 20 CTN = 60 CTN` |
+| 4 pallets × 20 cartons, pallets counted | `4` | PAL | 4 | `4 PAL × 20 CTN (80 CTN)` |
+| 2 bags on a line of another type | `2` | unchanged | +1 (one per load) | `2 BAG` |
+
+Cartons are suggested as the counted unit while they fit into the declared number, otherwise pallets. A pallet number typed by
+hand and other text in the remark are never changed. New package types can be added here by administrators.
 
 ### Photos, removing and duplicates
 
@@ -127,7 +143,7 @@ Start the server first (port 8082, see its README), then open http://localhost:5
 | `npm test` | tests |
 | `npm run build` | type check, tests, build into the server project |
 
-**New release:** raise the main number in `package.json` (`21.0.0` → `22.0.0`), build, and commit the result in both projects.
+**New release:** raise the main number in `package.json` (`22.0.0` → `23.0.0`), build, and commit the result in both projects.
 
 ## Docker
 
