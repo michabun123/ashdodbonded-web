@@ -313,7 +313,7 @@
 @media (prefers-reduced-motion: reduce) { .ap-icon { animation: none; } }
 
 /* the same states in the table of the Tally Report */
-.tally td.total .tot-ok { color: var(--st); }
+.tally td.total .tot-ok { margin-inline-start: 4px; color: var(--st); }
 .tally td.total .tot-ok .msr { font-size: 18px; }
 .tot-approve { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-inline-start: 4px; padding: 0; border: 0; border-radius: 50%; background: var(--go); color: #fff; cursor: pointer; }
 .tot-approve .msr { font-size: 18px; }
@@ -340,6 +340,9 @@
 .tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]), .tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]) td { background: var(--st-bg); }
 .tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]) td.no { background: var(--st-ink) !important; color: var(--surface-1) !important; }
 .tally #linesBody tr:is([data-state=done], [data-state=issue], [data-state=partial]) td.total { color: var(--st-ink); }
+/* not started: a red number and a red circle, the row itself stays plain (a filled row means done, partial or problem) */
+.tally #linesBody tr[data-state=none] td.no { background: var(--st) !important; color: var(--surface-1) !important; }
+.tally #linesBody tr[data-state=none] .tot-v { color: var(--st-ink); }
 .item-card:is([data-state=done], [data-state=issue], [data-state=partial]) { background: var(--st-bg); border-color: var(--st); }
 .item-card:is([data-state=done], [data-state=issue], [data-state=partial]) :is(.ic-icon, .load-line) { background: var(--surface-1); }
 

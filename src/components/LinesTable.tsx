@@ -1,7 +1,7 @@
 import {memo, useSyncExternalStore} from 'react';
 import {editForm, editLine, openAddLoad, openDialog, requestApproval} from '../actions';
 import {formula, isFilled, lineTotal, loads, palletsOf, patchLine, setCount, totals, touchLine, type Line} from '../lib/form';
-import {stateOf} from '../lib/sheet';
+import {ITEM_STATES, stateOf} from '../lib/sheet';
 import {IssueButton} from './IssueDialog';
 import {get, PHONE, useApp, useT} from '../store';
 import type {PackageType} from '../types';
@@ -73,6 +73,7 @@ const Row = memo(function Row({no, line, spare, types, lane, declared}: {no: num
         {cells(0)}
         <td className="add" rowSpan={lanes}><button type="button" className="add-load" title={t('addLoad')} aria-label={`${t('addLoad')} ${no}`} tabIndex={-1} onClick={() => openAddLoad(no)}><span className="msr" aria-hidden="true">add</span></button></td>
         <td className="total" rowSpan={lanes} data-label={t('total')} ref={flash}><span className="tot-calc" dir="ltr">{formula(line)}</span><b className="tot-v">{total}</b>
+            {state === 'none' && <span className="tot-ok" role="img" aria-label={t('stNone')} title={t('stNone')}><Icon name={ITEM_STATES.none[1]}/></span>}
             {state === 'done' && <span className="tot-ok" role="img" aria-label={t('stDone')} title={t('stDone')}><Icon name="check_circle"/></span>}
             {state === 'partial' && <span className="tot-ok" role="img" aria-label={t('stPartial')} title={t('stPartial')}><Icon name="incomplete_circle"/></span>}
             {state === 'started' && !closed && <button type="button" className="tot-approve partial-btn" title={t('partialApprove')} aria-label={`${t('partialApprove')} ${no}`} onClick={() => requestApproval(no)}><Icon name="incomplete_circle"/></button>}

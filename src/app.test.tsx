@@ -207,7 +207,11 @@ it('asks to approve a complete item, but not while a number is being typed', () 
         openSheet();
         act(() => set({view: 'report', snack: null}));
         const pause = () => act(() => { vi.advanceTimersByTime(1000); });
+        const sign = () => document.querySelector('[data-line="1"] .tot-ok')?.getAttribute('aria-label');
+        expect(sign()).toBe('Not started');
+        expect(document.querySelector('[data-line="3"] .tot-ok')).toBeNull();        // no item on this line
         type(1, 0, '4');                                          // the beginning of 40
+        expect(sign()).toBeUndefined();
         type(1, 0, '40');
         pause();
         const popup = () => document.querySelector('.dialog.approve');

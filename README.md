@@ -88,6 +88,7 @@ changes or removes its row.
   wait in `store.approving`. The pause is needed because "3" may be the beginning of "32", and no button has the focus, so an
   Enter typed after the number approves nothing. "Approve" turns the item green, "Not yet" leaves it at *waiting for approval*.
   Any other count of the line removes the approval (`setCount`). An approved line and card are light green.
+  A line that is not started has a red number and a red circle next to its total, like its card; the row itself stays plain.
 - **Taps on a card:** `useTaps` (`ui.tsx`) waits 280 ms for a second tap: one opens the item, two call `showInReport`, which scrolls to
   the line and marks it. The keyboard opens the item at once.
 - **Which item is this:** `RecognizeDialog` sends one photo and lists up to 3 suggestions; shown only when `settings.sheetReading` is true.
