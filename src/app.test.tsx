@@ -21,6 +21,7 @@ let employees: object[];
 let damages: object[];
 
 beforeEach(async () => {
+    await flushSave();                                            // an autosave of the test before must not land in this one
     calls = [];
     offline = false;
     mailDown = false;
