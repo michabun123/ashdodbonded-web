@@ -103,10 +103,33 @@ it('"All counted" asks for the approval at once, and can be rolled back before a
     all();
     act(() => { labelsPrinted(1); approveItem(1); });
     expect(card().dataset.state).toBe('done');
-    fireEvent.click(card().querySelector('.rollback-btn')!);
+    fireEvent.click(card().querySelector('.rollback-btn')!);       // first the approval
+    expect(card().dataset.state).toBe('waiting');
+    expect(popup()).toBeNull();
+    fireEvent.click(card().querySelector('.rollback-btn')!);       // then the count
     expect(line()).toEqual(before);
     expect(card().dataset.state).toBe('started');
     expect(card().querySelector('.rollback-btn')).toBeNull();
+});
+
+it('a mistaken approval or closing is taken back, also when the report was opened again', async () => {
+    const line = (lineNo: number, count: number, more: object) => ({lineNo, packageType: 'CASE', marks: 'M', counts: [count], pallets: 1, labelsPrinted: count, ...more});
+    act(() => { fillForm({...report, lines: [line(1, 4, {approved: true}), line(2, 1, {partial: true, note: 'one is lost'})]} as Report); set({view: 'sheet'}); });
+    const card = (no: number) => document.querySelector<HTMLElement>(`.item-card[data-line="${no}"]`)!;
+    const back = (no: number) => fireEvent.click(card(no).querySelector('.rollback-btn')!);
+    expect([card(1).dataset.state, card(2).dataset.state]).toEqual(['done', 'partial']);
+    back(1);
+    back(2);
+    expect([card(1).dataset.state, card(2).dataset.state]).toEqual(['waiting', 'started']);
+    expect(document.querySelector('.rollback-btn')).toBeNull();
+    expect(document.querySelector('.dialog.approve')).toBeNull();
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, approved: false, labelsPrinted: 4}, {lineNo: 2, partial: false, note: 'one is lost'}]});
+    act(() => approveItem(1));
+    fireEvent.click(screen.getByRole('button', {name: 'Undo'}));
+    expect(card(1).dataset.state).toBe('waiting');
+    act(() => { fillForm({...report, status: 'CLOSED', lines: [line(1, 4, {approved: true})]} as Report); set({view: 'sheet'}); });
+    expect(document.querySelector('.rollback-btn')).toBeNull();
 });
 
 it('a rollback to nothing clears the start time, and another count ends the offer', () => {

@@ -99,7 +99,9 @@ changes or removes its row.
 - **Close with condition** (state `partial`): the same `ApproveDialog` in yellow for an item in state *started*; the button works only with labels and a reason
   (`finishPartially`). The item stays yellow and `ContactManager` asks to contact the work manager, with the name from the report.
 - **All counted:** `countRest` opens the approval popup at once and keeps the line as it was in `rollbacks`. `RollbackButton` (popup, card, item
-  window) restores it, also after the approval, while the count is unchanged. Kept in memory: gone after a reload or when another container is opened.
+  window) restores it while the count is unchanged. Kept in memory: gone after a reload or when another container is opened.
+- **Mistaken approval:** on an approved item, or one closed with a condition, the same button calls `rollbackApproval`: the item is open again, count,
+  labels and note stay. It depends only on the saved state, so it works after a reload; the message after the approval has Undo too. Not in a closed report.
 - **Card <-> line:** a double tap on a card opens its report line (`showInReport`), a double click on a line opens its card (`showInSheet`),
   except on buttons, the package type and filled fields, where a double click selects the value.
 - **Finishing:** after the last item `itemFinished` opens `FinishDialog`; `finishTally` closes the report and then sends it to the

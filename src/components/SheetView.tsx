@@ -107,7 +107,7 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
             <Icon name="incomplete_circle"/> <span>{t('partialApprove')}</span></button></div>}
         {!readonly && state === 'waiting' && <div className="ic-approve"><button type="button" className="btn approve-btn" aria-label={`${t('approveItem')}: ${name}`} onClick={() => requestApproval(item.lineNo)}>
             <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
-        {(state === 'waiting' || state === 'done') && <RollbackButton line={item.lineNo}/>}
+        {(state === 'waiting' || state === 'done' || state === 'partial') && <RollbackButton line={item.lineNo}/>}
     </article>;
 }
 

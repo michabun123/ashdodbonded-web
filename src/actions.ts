@@ -270,7 +270,15 @@ export function countRest(line: number) {
     askNow();                                                     // other items counted a moment ago
     if (stateOf(after.lines[line - 1], item.declared) === 'waiting') requestApproval(line);
 }
-/** Back to the state before "All counted", also after the approval. */
+/** A mistaken approval, or closing with a condition, is taken back: the count, the labels and the note stay. The server forgets who approved. */
+export function rollbackApproval(line: number) {
+    const l = get().form.lines[line - 1];
+    if (isClosed() || !(l.approved || l.partial)) return;
+    editForm(f => patchLine(f, line, {approved: false, partial: false}));      // without asking for the approval again at once
+    queueSave();
+    snack(tr('openAgain', line));
+}
+/** Back to the state before "All counted". */
 export function rollbackItem(line: number) {
     const {form, rollbacks} = get(), r = rollbacks[line];
     if (isClosed() || !canRollBack(form, line, r)) return;
@@ -385,10 +393,10 @@ export function labelsPrinted(line: number) {
     snack(tr('labelsDone', labelsOf(form, line).length), false, undefined, true);
 }
 /** After the last item the tally itself can be finished. */
-function itemFinished(message: string) {
-    const is = liveProgress(get().current?.sheet?.items ?? [], get().form);
+function itemFinished(message: string, line: number) {
+    const report = get().current?.id, is = liveProgress(get().current?.sheet?.items ?? [], get().form);
     if (is.completedItems === is.items) set({dialog: 'finish', snack: null});
-    else snack(message, false, undefined, true);
+    else snack(message, false, {label: tr('undo'), run: () => { if (get().current?.id === report) rollbackApproval(line); }}, true);
 }
 /** The employee confirms that the item is complete: it turns green. The server records who did it. */
 export function approveItem(line: number) {
@@ -396,7 +404,7 @@ export function approveItem(line: number) {
     const {current, form} = get(), items = current?.sheet?.items ?? [], item = itemAt(line);
     if (!item || isClosed() || !liveProgress(items, form).waiting.includes(line) || !hasLabels(line)) return;
     editItem(f => patchLine(f, line, {approved: true}));
-    itemFinished(tr('itemDone', goodsName(item)));
+    itemFinished(tr('itemDone', goodsName(item)), line);
 }
 /** The item is finished with less than declared; the note says why. */
 export function finishPartially(line: number, note: string) {
@@ -404,7 +412,7 @@ export function finishPartially(line: number, note: string) {
     const item = itemAt(line);
     if (!item || isClosed() || !note || !hasLabels(line) || stateOf(get().form.lines[line - 1], item.declared) !== 'started') return;
     editItem(f => patchLine(f, line, {note, partial: true}));
-    itemFinished(tr('itemPartial', goodsName(item)));
+    itemFinished(tr('itemPartial', goodsName(item)), line);
 }
 /**
  * Closes the tally and sends it to the office. Two steps: when only the e-mail fails the tally stays closed, the window

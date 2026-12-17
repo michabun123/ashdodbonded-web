@@ -48,7 +48,7 @@ export function ItemDialog() {
             </div>
             {!readonly && state === 'waiting' && <div className="it-add"><button type="button" className="btn approve-btn" onClick={() => leave(() => requestApproval(no))}>
                 <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
-            {(state === 'waiting' || state === 'done') && <RollbackButton line={no}/>}
+            {(state === 'waiting' || state === 'done' || state === 'partial') && <RollbackButton line={no}/>}
             {!readonly && state === 'started' && <div className="it-add"><button type="button" className="btn partial-btn" onClick={() => leave(() => requestApproval(no))}>
                 <Icon name="incomplete_circle"/> <span>{t('partialApprove')}</span></button></div>}
             {(!readonly || line.issue) && <div className="it-add"><IssueButton line={no} className={`btn ${line.issue || state === 'over' ? 'issue-btn' : 'outlined'}`} open={n => leave(() => openIssue(n))}/></div>}

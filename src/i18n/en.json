@@ -434,5 +434,8 @@
   "contactManager": "Contact the work manager",
   "doubleTapLine": "Double-click a line to open its card in the Sheet Tally",
   "rollbackTo": "Rollback to {0}",
-  "rolledBack": "Item {0}: back to {1}"
+  "rolledBack": "Item {0}: back to {1}",
+  "rollbackApproval": "Rollback approval",
+  "rollbackClosing": "Rollback closing",
+  "openAgain": "Item {0} is open again"
 }

@@ -434,5 +434,8 @@
   "contactManager": "יש לפנות למנהל העבודה",
   "doubleTapLine": "לחיצה כפולה על שורה פותחת את הכרטיס שלה",
   "rollbackTo": "ביטול, חזרה ל-{0}",
-  "rolledBack": "פריט {0}: חזרה ל-{1}"
+  "rolledBack": "פריט {0}: חזרה ל-{1}",
+  "rollbackApproval": "ביטול האישור",
+  "rollbackClosing": "ביטול הסגירה",
+  "openAgain": "פריט {0} פתוח שוב"
 }
