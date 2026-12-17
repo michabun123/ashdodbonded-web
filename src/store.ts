@@ -19,7 +19,7 @@ export interface State {
     dialog: Dialog | null; adminTab: AdminTab; openLine: number; viewing: Photo | null;
     drawer: boolean; snack: Snack | null;
     approving: number[];                                          // complete items the popup asks about, one after the other
-    rollbacks: Record<number, Rollback>;                          // line -> its state before "All counted"
+    rollbacks: Record<number, Rollback>;                          // line -> its state before it became complete
 }
 
 /** Saved settings of older versions had plain type codes. */

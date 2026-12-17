@@ -121,7 +121,7 @@ it('a mistaken approval or closing is taken back, also when the report was opene
     back(1);
     back(2);
     expect([card(1).dataset.state, card(2).dataset.state]).toEqual(['waiting', 'started']);
-    expect(document.querySelector('.rollback-btn')).toBeNull();
+    expect(card(2).querySelector('.rollback-btn')).toBeNull();
     expect(document.querySelector('.dialog.approve')).toBeNull();
     await act(flushSave);
     expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, approved: false, labelsPrinted: 4}, {lineNo: 2, partial: false, note: 'one is lost'}]});
@@ -130,6 +130,40 @@ it('a mistaken approval or closing is taken back, also when the report was opene
     expect(card(1).dataset.state).toBe('waiting');
     act(() => { fillForm({...report, status: 'CLOSED', lines: [line(1, 4, {approved: true})]} as Report); set({view: 'sheet'}); });
     expect(document.querySelector('.rollback-btn')).toBeNull();
+});
+
+it('every item waiting for the approval can go back to the count before its last load', async () => {
+    const line = (lineNo: number, counts: number[]) => ({lineNo, packageType: 'CTN', marks: 'M', counts, pallets: counts.length, labelsPrinted: 4});
+    act(() => { fillForm({...report, lines: [line(1, [3, 1]), line(2, [2])]} as Report); set({view: 'sheet'}); });       // opened again: nothing is remembered
+    const button = (no: number) => document.querySelector<HTMLElement>(`.item-card[data-line="${no}"] .rollback-btn`);
+    const state = (no: number) => document.querySelector<HTMLElement>(`.item-card[data-line="${no}"]`)!.dataset.state;
+    expect([button(1)!.textContent, button(2)!.textContent]).toEqual([expect.stringContaining('Rollback to 3'), expect.stringContaining('Rollback to 0')]);
+    fireEvent.click(button(1)!);
+    fireEvent.click(button(2)!);
+    expect([state(1), state(2), button(1), button(2)]).toEqual(['started', 'none', null, null]);
+    await act(flushSave);
+    expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, approved: false}, {lineNo: 2, approved: false}]});
+    expect(get().form.lines[0].counts.filter(Boolean)).toEqual(['3']);
+});
+
+it('a rollback restores "closed with a condition", also after a reload', () => {
+    const before = {lineNo: 1, packageType: 'CTN', marks: 'M', counts: [3], pallets: 1, labelsPrinted: 3, partial: true, note: 'one is lost'};
+    const open = (id: number, line: object) => act(() => { fillForm({...report, id, lines: [line]} as Report); set({view: 'sheet'}); });
+    const card = () => document.querySelector<HTMLElement>('.item-card[data-line="1"]')!;
+    open(8, before);
+    expect(card().dataset.state).toBe('partial');
+    vi.useFakeTimers();
+    try {
+        fireEvent.click(card().querySelector('.q-one')!);          // not "All counted": the last one was found
+        act(() => { vi.advanceTimersByTime(1000); });
+    } finally { vi.useRealTimers(); }
+    expect(card().dataset.state).toBe('waiting');
+    act(() => { fillForm(null); });
+    open(8, {...before, counts: [3, 1], pallets: 2, labelsPrinted: 0, partial: false});
+    expect(card().querySelector('.rollback-btn')!.textContent).toContain('Rollback to 3');
+    fireEvent.click(card().querySelector('.rollback-btn')!);
+    expect(card().dataset.state).toBe('partial');
+    expect(get().form.lines[0]).toMatchObject({labelsPrinted: 3, note: 'one is lost', approved: false});
 });
 
 it('a rollback to nothing clears the start time, and another count ends the offer', () => {

@@ -92,15 +92,19 @@ export function addLoad(f: Form, line: number, qty: number, marks: string, s: Se
     return {form: started(setCount(g, line, column, String(qty), s)), column};
 }
 
-/** "All counted" can be taken back while its count is still there. */
+/** The state of a line before it became complete. It can be restored while the complete count is still there. */
 export interface Rollback { before: Line; counts: string; startTime: string }
 const countsOf = (l: Line) => JSON.stringify(loads(l));
 export const rollbackFor = (before: Form, after: Form, line: number): Rollback =>
     ({before: before.lines[line - 1], counts: countsOf(after.lines[line - 1]), startTime: before.text.startTime});
 export const canRollBack = (f: Form, line: number, r?: Rollback): r is Rollback => !!r && countsOf(f.lines[line - 1]) === r.counts;
-/** The line as it was before, with its approval and labels; a note or a problem written since then stays. */
+/**
+ * Back to the count before, also to "closed with a condition" when it was. What was written since then stays: note, problem,
+ * marks and package type. The labels of the earlier count are valid only for the same package type.
+ */
 export function rollBack(f: Form, line: number, r: Rollback): Form {
-    const {note, issue} = f.lines[line - 1], g = patchLine(f, line, {...r.before, note, issue});
+    const {counts, pallets, manualPallets, packageType, labelsPrinted, partial} = r.before, same = packageType === f.lines[line - 1].packageType;
+    const g = patchLine(f, line, {counts, pallets, manualPallets, approved: false, labelsPrinted: same ? labelsPrinted : 0, partial: same && partial});
     return totals(g).loads ? g : {...g, text: {...g.text, startTime: r.startTime}};      // nothing is counted: the work has not started
 }
 
