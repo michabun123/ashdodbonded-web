@@ -328,6 +328,7 @@ it('partially done needs labels and a note; the finished tally goes to the offic
     fireEvent.change(document.querySelector('#apNote')!, {target: {value: 'one is lost'}});
     fireEvent.click(finish());
     expect(document.querySelector<HTMLElement>('#linesBody [data-line="1"]')!.dataset.state).toBe('partial');
+    expect(document.querySelector('#linesBody [data-line="1"] .contact-mgr')!.textContent).toContain('Contact the work manager');
     type(2, 0, '2');
     act(() => { labelsPrinted(2); approveItem(2); });
     const last = () => document.querySelector('.dialog.finish');
@@ -462,6 +463,24 @@ it('a double tap on a card opens its line in the report, one tap opens the item'
         expect(document.querySelector('#linesBody [data-line="2"]')!.classList.contains('found')).toBe(true);
         act(() => { vi.advanceTimersByTime(3000); });
         expect(document.querySelector('.found')).toBeNull();
+    } finally { vi.useRealTimers(); }
+});
+
+it('a double click on a report line opens its card, but not from a filled field or a button', () => {
+    openSheet();
+    act(() => set({view: 'report', filter: 'done'}));
+    type(1, 0, '3');
+    const at = (css: string) => document.querySelector(`#linesBody [data-line="1"] ${css}`)!;
+    vi.useFakeTimers();
+    try {
+        fireEvent.doubleClick(at('[data-c="0"]'));                 // selects the number to correct it
+        fireEvent.doubleClick(at('.add-load'));
+        fireEvent.doubleClick(document.querySelector('#linesBody [data-line="3"] .no')!);      // no item on this line
+        expect(get().view).toBe('report');
+        fireEvent.doubleClick(at('[data-c="1"]'));
+        act(() => { vi.advanceTimersByTime(10); });
+        expect([get().view, get().filter]).toEqual(['sheet', 'all']);
+        expect(document.querySelector('.item-card[data-line="1"]')!.classList.contains('found')).toBe(true);
     } finally { vi.useRealTimers(); }
 });
 

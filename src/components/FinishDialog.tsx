@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {closeDialog, finishTally} from '../actions';
 import {goodsName, num, stateOf} from '../lib/sheet';
 import {useApp, useReadonly, useT} from '../store';
+import {ContactManager} from './ContactManager';
 import {Icon, Modal} from './ui';
 
 /** Every item is finished: a note, then the tally is closed and sent to the office. */
@@ -18,7 +19,7 @@ export function FinishDialog() {
             <h2 role={closed ? 'alert' : undefined}>{t(closed ? 'closedNotSent' : 'finishTitle')}</h2>
             <p className="ap-item"><b dir="ltr">{sheet.containerNumber}</b><span>{t('itemsDone', num(sheet.items.length), num(sheet.items.length))}</span></p>
             {partial.length > 0 && <ul className="fin-partial" data-state="partial">{partial.map(i => <li key={i.lineNo}><Icon name="incomplete_circle"/>
-                <span><b dir="auto">{i.lineNo}. {goodsName(i)}</b> <small dir="auto">{lines[i.lineNo - 1].note}</small></span></li>)}</ul>}
+                <span><b dir="auto">{i.lineNo}. {goodsName(i)}</b> <small dir="auto">{lines[i.lineNo - 1].note}</small></span></li>)}<li><ContactManager/></li></ul>}
             {!closed && <div className="ap-why">
                 <label htmlFor="finNote">{t('finishNote')}</label>
                 <textarea id="finNote" className="note-area" rows={3} maxLength={1000} dir="auto" value={note} onChange={e => setNote(e.target.value)}/>

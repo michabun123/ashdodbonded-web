@@ -4,6 +4,7 @@ import {lineTotal} from '../lib/form';
 import {labelsOf} from '../lib/packing';
 import {goodsIcon, goodsName, num, stateOf} from '../lib/sheet';
 import {useApp, useReadonly, useT} from '../store';
+import {ContactManager} from './ContactManager';
 import {IssueButton} from './IssueDialog';
 import {LabelsDialog} from './LabelsDialog';
 import {Loads} from './Loads';
@@ -36,6 +37,7 @@ export function ApproveDialog({line: no}: {line: number}) {
                 <label htmlFor="apNote">{t('partialNote')}</label>
                 <textarea id="apNote" className="note-area" rows={2} maxLength={500} dir="auto" required value={note} onChange={e => setNote(e.target.value)}/>
                 {asked && !text && <p className="al-missing" role="alert"><Icon name="error"/> {t('partialNeedsNote')}</p>}
+                <ContactManager/>
             </div> : line.note && <p className="ap-note" dir="auto"><Icon name="sticky_note_2"/>{line.note}</p>}
             <div className="ap-actions">
                 <button type="button" className={`btn ${printed ? 'outlined' : 'filled'} ap-print`} onClick={() => setLabels(true)}><Icon name={printed ? 'check' : 'print'}/> <span>{t(printed ? 'labelsAgain' : 'labelsPrint', num(tickets))}</span></button>

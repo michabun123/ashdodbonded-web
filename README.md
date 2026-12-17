@@ -88,7 +88,7 @@ changes or removes its row.
   wait in `store.approving`. The pause is needed because "3" may be the beginning of "32", and no button has the focus, so an
   Enter typed after the number approves nothing. "Approve" turns the item green, "Not yet" leaves it at *waiting for approval*.
   Any other count of the line removes the approval (`setCount`). An approved line and card are light green.
-  A line that is not started has a red number and a red circle next to its total, like its card; the row itself stays plain.
+  A line that is not started has a red number and a red hourglass badge next to its total, like its card; the row itself stays plain.
 - **Taps on a card:** `useTaps` (`ui.tsx`) waits 280 ms for a second tap: one opens the item, two call `showInReport`, which scrolls to
   the line and marks it. The keyboard opens the item at once.
 - **Which item is this:** `RecognizeDialog` sends one photo and lists up to 3 suggestions; shown only when `settings.sheetReading` is true.
@@ -96,7 +96,10 @@ changes or removes its row.
   `position: fixed`, because the table and the item window scroll. `addDamage` keeps a typed one for everybody. The list is saved on the device for work offline.
 - **Labels:** `ApproveDialog` enables the approval only when `Line.labelsPrinted` equals the count. `LabelsDialog` draws one ticket per
   pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) and lets the worker correct the number of pallets, with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
-- **Partially done:** the same `ApproveDialog` in yellow for an item in state *started*; the note is required (`finishPartially`).
+- **Close with condition** (state `partial`): the same `ApproveDialog` in yellow for an item in state *started*; labels and the reason are required
+  (`finishPartially`). The item stays yellow and `ContactManager` asks to contact the work manager, with the name from the report.
+- **Card <-> line:** a double tap on a card opens its report line (`showInReport`), a double click on a line opens its card (`showInSheet`),
+  except on buttons, the package type and filled fields, where a double click selects the value.
 - **Finishing:** after the last item `itemFinished` opens `FinishDialog`; `finishTally` closes the report and then sends it to the
   office, so a failed e-mail is repeated without closing again. The address is changed in `Admin` (`OfficeEmail`).
 - **Problem:** `IssueButton` opens `IssueDialog` (note required, `PhotoBox` for camera or gallery). `saveIssue` sets `Line.issue`, which

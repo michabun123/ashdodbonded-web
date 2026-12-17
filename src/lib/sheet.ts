@@ -5,7 +5,7 @@ import {lineTotal, type Form, type Line} from './form';
  *  partial = finished with less than declared. */
 export type ItemState = 'none' | 'started' | 'waiting' | 'done' | 'over' | 'issue' | 'partial';
 /** State -> text key and icon. Colour is never the only sign. */
-export const ITEM_STATES: Record<ItemState, [string, string]> = {none: ['stNone', 'radio_button_unchecked'], started: ['stStarted', 'pending'],
+export const ITEM_STATES: Record<ItemState, [string, string]> = {none: ['stNone', 'hourglass_top'], started: ['stStarted', 'pending'],
     waiting: ['stWaiting', 'pending_actions'], done: ['stDone', 'check_circle'], over: ['stOver', 'error'], issue: ['stIssue', 'report_problem'],
     partial: ['stPartial', 'incomplete_circle']};
 

@@ -274,7 +274,6 @@ export function editLine(line: number, change: (f: Form) => Form, palletsByHand 
     const follow = (f: Form) => keepLabels(f, palletsByHand ? change(f) : keepPallets(f, change(f), line), line);
     if (get().current?.sheet) editItem(follow); else editForm(follow);
 }
-/** From an item to its line in the Tally Report, with the window for the next load open. */
 /** From a card to its line in the report: scrolled to the middle and marked for a moment. */
 export function showInReport(line: number) {
     set({dialog: null, view: 'report'});
@@ -285,6 +284,18 @@ export function showInReport(line: number) {
         setTimeout(() => rows.forEach(r => r.classList.remove('found')), 2600);
     });
 }
+/** From a line of the report to its card. The filter is cleared, because it may hide that card. */
+export function showInSheet(line: number) {
+    if (!itemAt(line)) return;
+    set({dialog: null, view: 'sheet', filter: 'all'});
+    setTimeout(() => {
+        const card = document.querySelector(`.item-card[data-line="${line}"]`);
+        card?.scrollIntoView({block: 'center'});
+        card?.classList.add('found');
+        setTimeout(() => card?.classList.remove('found'), 2600);
+    });
+}
+/** From an item to its line in the Tally Report, with the window for the next load open. */
 export function countInReport(line: number) {
     set({dialog: null, view: 'report'});
     setTimeout(() => {

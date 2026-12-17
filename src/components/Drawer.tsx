@@ -66,7 +66,7 @@ function Container({container, list}: {container: string; list: ReportSummary[]}
 }
 
 const closedReport = (r: ReportSummary) => r.status === 'CLOSED';              // a closed report is kept: the server refuses to delete it
-const STATE_ICON = {none: 'radio_button_unchecked', started: 'pending', ready: 'task_alt', done: 'lock'};
+const STATE_ICON = {none: 'hourglass_top', started: 'pending', ready: 'task_alt', done: 'lock'};
 const STATE_TEXT = {none: 'stateNone', started: 'stateStarted', ready: 'stateReady', done: 'stateDone'};
 
 /** One of the two documents; each has its own colour, so they are told apart before reading. */

@@ -5,6 +5,7 @@ import {lineTotal} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf, type ItemState} from '../lib/sheet';
 import {set, useApp, useReadonly, useT} from '../store';
 import type {Sheet, SheetDocument, SheetItem} from '../types';
+import {ContactManager} from './ContactManager';
 import {IssueButton} from './IssueDialog';
 import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
@@ -89,6 +90,7 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
             <span className="bar"><i style={{width: `${percent(actual, item.declared)}%`}}/></span>
             <Loads line={item.lineNo} last={4}/>
             {note && <span className="ic-note" dir="auto"><Icon name="sticky_note_2"/>{note}</span>}
+            {state === 'partial' && <ContactManager/>}
             <span className="ic-meta">
                 <span><Icon name="weight"/>{num(item.weightKg)} kg</span><span><Icon name="deployed_code"/>{num(item.volumeM3, 2)} m³</span>
                 {shots > 0 && <span className="ic-photos"><Icon name="photo_camera"/><b>{shots}</b></span>}

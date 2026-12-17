@@ -431,3 +431,16 @@
 .rc-sure { flex: none; display: flex; flex-direction: column; align-items: center; max-width: 84px; font-size: 12px; font-weight: 500; text-align: center; }
 .rc-sure .msr { color: var(--rc); font-size: 24px; }
 .rc-note { display: block; margin-top: 12px; color: var(--md-on-surface-variant); }
+
+/* ---------- not started badge, contact the manager, from a line to its card ---------- */
+.tally td.total .tot-none { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; vertical-align: middle;
+    background: radial-gradient(circle at 32% 26%, #ff8a7a, #e0352b 52%, #a50e0e); color: #fff; animation: none-glow 2.8s ease-out infinite; }
+.tally td.total .tot-none .msr { font-size: 16px; }
+@keyframes none-glow { 0% { box-shadow: 0 1px 3px rgb(165 14 14 / .5), 0 0 0 0 rgb(224 53 43 / .45); } 60%, 100% { box-shadow: 0 1px 3px rgb(165 14 14 / .5), 0 0 0 8px rgb(224 53 43 / 0); } }
+.contact-mgr { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 4px 10px; border-radius: 10px; background: #ffe45c; color: #453a00; font-size: 12.5px; font-weight: 600; text-align: start; }
+.contact-mgr .msr { flex: none; font-size: 18px; }
+.ic-main .contact-mgr { align-self: flex-start; margin-top: 0; }
+.ap-why .contact-mgr { margin-top: 8px; }
+#linesBody td { touch-action: manipulation; }
+.item-card.found { animation: found 2.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .tally td.total .tot-none { animation: none; } }
