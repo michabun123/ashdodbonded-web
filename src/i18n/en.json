@@ -278,8 +278,7 @@
   "noLoads": "Nothing counted yet",
   "whichPackage": "How is it packed?",
   "commonDamages": "Common damages",
-  "commonDamagesHint": "Offered in every damage field. Everyone can add one from a report; changing and deleting is done here. Existing reports never change.",
-  "damageText": "Damage remark",
+  "commonDamagesHint": "Offered in every damage field. Everyone can add one from a report; changing and deleting is done here. Existing reports never change. A choice is written in the language of the screen; without a translation the original text is offered.",
   "addDamage": "Add a damage",
   "damageSaved": "Damage saved",
   "damageDeleted": "Damage deleted",
@@ -437,5 +436,9 @@
   "rolledBack": "Item {0}: back to {1}",
   "rollbackApproval": "Rollback approval",
   "rollbackClosing": "Rollback closing",
-  "openAgain": "Item {0} is open again"
+  "openAgain": "Item {0} is open again",
+  "complete": "Complete",
+  "rollback": "Rollback",
+  "reportDone": "The report is completed",
+  "reportOpen": "The report is open again"
 }

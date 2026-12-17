@@ -57,8 +57,8 @@ src/
 |---|---|---|
 | Not started | red | nothing counted |
 | In progress | yellow | something counted, an item waits for approval, or a report without a sheet |
-| Completed | green, check mark | every item complete and approved, report still open |
-| Closed | green, lock | report closed |
+| Completed | green, check mark | every item complete and approved, report still open; or a report without a sheet that was completed |
+| Closed | green, lock | report with a sheet closed |
 
 The open container is computed on the device (`liveProgress`), so colour, words and numbers change with every count; the other
 containers come from the server's list.
@@ -92,7 +92,7 @@ changes or removes its row.
 - **Taps on a card:** `useTaps` (`ui.tsx`) waits 280 ms for a second tap: one opens the item, two call `showInReport`, which scrolls to
   the line and marks it. The keyboard opens the item at once.
 - **Which item is this:** `RecognizeDialog` sends one photo and lists up to 3 suggestions; shown only when `settings.sheetReading` is true.
-- **Damage remarks:** `DamageField` (report and item window) offers `directory.damages`; the text rules are in `lib/damages.ts`. The list is
+- **Damage remarks:** `DamageField` (report and item window) offers `directory.damages`; the text rules are in `lib/damages.ts`. `damageText` gives the text in the chosen language, `isDamage` knows it in all three; in Settings the chosen language is the first column. The list is
   `position: fixed`, because the table and the item window scroll. `addDamage` keeps a typed one for everybody. The list is saved on the device for work offline.
 - **Labels:** `ApproveDialog` enables the approval only when `Line.labelsPrinted` equals the count. `LabelsDialog` draws one ticket per
   pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) and lets the worker correct the number of pallets, with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
@@ -102,6 +102,7 @@ changes or removes its row.
 - **Complete by mistake:** when an item becomes complete, in any way, its state before is kept in `rollbacks` and on the device (`sclad.rollbacks`,
   the newest 20 reports). `RollbackButton` (popup, card, item window) restores count, pallets, labels and "closed with a condition" while the complete
   count is unchanged. Completed on another device: `rollbackLoad` removes the last load.
+- **Report without a sheet tally:** `completeReport` saves and closes it (green), `reopenReport` opens it again (yellow). With a sheet tally there is "Close tally" instead, which is final.
 - **Mistaken approval:** on an approved item, or one closed with a condition, the same button calls `rollbackApproval`: the item is open again, count,
   labels and note stay. It depends only on the saved state, so it works after a reload; the message after the approval has Undo too. Not in a closed report.
 - **Card <-> line:** a double tap on a card opens its report line (`showInReport`), a double click on a line opens its card (`showInSheet`),

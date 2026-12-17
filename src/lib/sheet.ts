@@ -52,7 +52,7 @@ export function liveProgress(items: SheetItem[], f: Form) {
 
 /** State of a container in the side list. "ready" = everything is counted and approved, but the report is still open. */
 export function reportState(r: Pick<ReportSummary, 'status' | 'sheet'>): 'none' | 'started' | 'ready' | 'done' {
-    if (r.status === 'CLOSED') return 'done';
+    if (r.status === 'CLOSED') return r.sheet ? 'done' : 'ready';             // without a sheet it is "completed" and can be opened again
     if (!r.sheet) return 'started';
     if (r.sheet.items > 0 && r.sheet.completedItems === r.sheet.items) return 'ready';
     return r.sheet.actual > 0 ? 'started' : 'none';

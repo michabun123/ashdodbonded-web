@@ -57,7 +57,7 @@ const Row = memo(function Row({no, line, spare, types, lane, declared}: {no: num
     const lang = useApp(s => s.lang), closed = useApp(s => s.current?.status === 'CLOSED');
     const t = useT(), total = lineTotal(line), flash = useFlash<HTMLTableCellElement>(total);
     const type = line.packageType, patch = (p: Partial<Line>) => editLine(no, f => patchLine(f, no, p));
-    const lanes = Math.ceil(line.counts.length / lane), state = declared !== undefined ? stateOf(line, declared) : line.issue ? 'issue' : undefined;
+    const lanes = Math.ceil(line.counts.length / lane), state = declared !== undefined ? stateOf(line, declared) : line.issue ? 'issue' : closed && isFilled(line) ? 'done' : undefined;
     const row = `${isFilled(line) ? 'filled' : ''} ${spare ? 'spare' : ''} ${no % 2 ? '' : 'alt'}`;
     const cells = (n: number) => Array.from({length: lane}, (_, i) => {
         const c = n * lane + i, v = line.counts[c];

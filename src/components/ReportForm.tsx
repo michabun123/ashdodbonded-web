@@ -1,5 +1,5 @@
 import {useState, type InputHTMLAttributes, type ReactNode} from 'react';
-import {closeTally, deleteReport, editForm, openDialog, save, saveLocal, share} from '../actions';
+import {closeTally, completeReport, deleteReport, editForm, openDialog, reopenReport, save, saveLocal, share} from '../actions';
 import {totals, YES_NO, type TextField, type YesNoField} from '../lib/form';
 import {useApp, useReadonly, useT} from '../store';
 import {LinesTable} from './LinesTable';
@@ -37,16 +37,17 @@ export function CardHead({icon, title, children}: {icon: string; title: string; 
 
 /** Summary on top: container, direction, shipment and the live totals. */
 function Hero() {
-    const form = useApp(s => s.form);
+    const form = useApp(s => s.form), alone = useApp(s => !!s.current && !s.current.sheet), done = useReadonly();
     const t = useT(), sum = totals(form), out = form.direction === 'EXPORT', x = form.text;
     const kpi = (icon: string, value: string | number, label: string, main = '') =>
         <div className={`kpi ${main}`}><Icon name={icon}/><span className="kpi-v">{value}</span><span className="kpi-l">{t(label)}</span></div>;
-    return <section className={`hero ${out ? 'export' : ''}`}>
+    return <section className={`hero ${out ? 'export' : ''}`} data-state={alone ? done ? 'ready' : 'started' : undefined}>
         <div className="hero-id">
             <span className="hero-icon"><Icon name={out ? 'north_east' : 'south_west'}/></span>
             <div className="hero-text">
                 <div className="hero-title">{x.containerNumber.trim() || t('newReport')}</div>
                 <div className="hero-sub">{[t(out ? 'export' : 'import'), x.vesselName, x.customer, x.containerSize, x.unloadingDate].map(v => v.trim()).filter(Boolean).join(' · ')}</div>
+                {alone && <span className="hero-state"><Icon name={done ? 'task_alt' : 'pending'}/> {t(done ? 'stateReady' : 'stateStarted')}</span>}
             </div>
         </div>
         <div className="kpis">
@@ -132,7 +133,7 @@ const PLAIN: Record<string, string> = {pdf: 'PDF', docx: 'Word', whatsapp: 'What
 
 /** The bar at the bottom: total, share, close, save. */
 function Actions() {
-    const form = useApp(s => s.form), hasReport = useApp(s => !!s.current);
+    const form = useApp(s => s.form), hasReport = useApp(s => !!s.current), sheet = useApp(s => !!s.current?.sheet);
     const readonly = useReadonly(), t = useT(), sum = totals(form);
     const bar = useFlash<HTMLDivElement>(sum.packages);
     const [busy, setBusy] = useState(false);
@@ -151,7 +152,10 @@ function Actions() {
                 {icon ? <Icon name={icon}/> : <WhatsApp/>}<span className="lbl">{PLAIN[kind] ?? t(label)}</span></button>)}
         </div>
         <span className="spacer"/>
-        {hasReport && !readonly && <button type="button" className="btn tonal" id="btnClose" onClick={closeTally}><Icon name="lock"/> <span>{t('closeTally')}</span></button>}
+        {!sheet && (readonly
+            ? <button type="button" className="btn outlined" id="btnReopen" disabled={busy} onClick={() => run(reopenReport)}><Icon name="undo"/> <span>{t('rollback')}</span></button>
+            : <button type="button" className="btn approve-btn" id="btnComplete" disabled={busy || !sum.loads} onClick={() => run(completeReport)}><Icon name="check"/> <span>{t('complete')}</span></button>)}
+        {sheet && !readonly && <button type="button" className="btn tonal" id="btnClose" onClick={closeTally}><Icon name="lock"/> <span>{t('closeTally')}</span></button>}
         <button type="button" className="btn tonal" id="btnSaveLocal" title={t('saveOnDeviceHint')} disabled={readonly} onClick={() => saveLocal()}><Icon name="save_as"/> <span>{t('saveOnDevice')}</span></button>
         <button type="submit" className="btn filled" id="btnSave" disabled={readonly}><Icon name="cloud_upload"/> <span>{t('save')}</span></button>
     </div>;

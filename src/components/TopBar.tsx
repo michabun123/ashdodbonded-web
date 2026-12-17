@@ -48,7 +48,7 @@ function StatusChip() {
     if (localId) return <span className="chip status local">{t('localChip')}{current ? ` #${current.id}` : ''}</span>;
     if (!current) return null;
     const closed = current.status === 'CLOSED';
-    return <span className={`chip status ${closed ? 'closed' : 'draft'}`}>{closed ? t('closed') : `${t('draft')} #${current.id}`}</span>;
+    return <span className={`chip status ${closed ? 'closed' : 'draft'}`}>{closed ? t(current.sheet ? 'closed' : 'stateReady') : `${t('draft')} #${current.id}`}</span>;
 }
 
 function FullscreenButton() {

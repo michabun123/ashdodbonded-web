@@ -19,6 +19,7 @@ let guess: object | null;
 const forklift = {id: 5, name: 'Forklift driver', icon: 'forklift', reportField: 'FORKLIFT_OPERATORS', active: true};
 let employees: object[];
 let damages: object[];
+let alone: object;                                                // what makes the report one without a sheet tally
 
 beforeEach(async () => {
     await flushSave();                                            // an autosave of the test before must not land in this one
@@ -27,6 +28,7 @@ beforeEach(async () => {
     mailDown = false;
     guess = null;
     employees = [];
+    alone = {};
     damages = [{id: 1, text: 'Torn box', active: true}, {id: 2, text: 'Wet box', active: true}];
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async (url: string, o: RequestInit = {}) => {
@@ -52,9 +54,10 @@ beforeEach(async () => {
             return json(added);
         }
         if (url.endsWith('/recognitions')) return guess ? json(guess) : new Response(JSON.stringify({detail: 'try again'}), {status: 502});
-        if (url.endsWith('/close')) return json({...report, status: 'CLOSED'});
+        if (url.endsWith('/close')) return json({...report, ...alone, status: 'CLOSED'});
+        if (url.endsWith('/reopen')) return json({...report, ...alone, status: 'DRAFT'});
         if (url.endsWith('/send-to-office')) return mailDown ? new Response(JSON.stringify({detail: 'mail is down'}), {status: 502}) : new Response('', {status: 202});
-        if (method === 'PUT') return json({...report, ...(body as object)});
+        if (method === 'PUT') return json({...report, ...alone, ...(body as object)});
         if (url === '/api/v1/sheets') return json(report);
         return json([]);
     }));
@@ -164,6 +167,35 @@ it('a rollback restores "closed with a condition", also after a reload', () => {
     fireEvent.click(card().querySelector('.rollback-btn')!);
     expect(card().dataset.state).toBe('partial');
     expect(get().form.lines[0]).toMatchObject({labelsPrinted: 3, note: 'one is lost', approved: false});
+});
+
+it('Settings show the common damages in the chosen language, with the other languages beside it', async () => {
+    const put = () => calls.filter(c => c.method === 'PUT' && c.url.endsWith('/common-damages/1')).at(-1)!.body;
+    act(() => set(s => ({lang: 'ru', dialog: 'admin', adminTab: 'damages', directory: {...s.directory, damages: [{id: 1, text: 'קרטון קרוע', textEn: 'Torn carton', textRu: 'Коробка порвана', sortOrder: 10, active: true}, {id: 2, text: 'שריטה', active: true}]}})));
+    const heads = () => [...document.querySelectorAll('.dir-table th')].slice(0, 3).map(x => x.textContent);
+    const first = () => document.querySelector<HTMLInputElement>('.dir-table tbody input')!;
+    expect(heads()).toEqual(['Русский', 'עברית', 'English']);
+    expect(first().value).toBe('Коробка порвана');
+    act(() => set({lang: 'en'}));
+    expect([heads()[0], first().value]).toEqual(['English', 'Torn carton']);
+    expect(document.querySelectorAll<HTMLInputElement>('.dir-table tbody tr:nth-child(2) input')[0].placeholder).toBe('שריטה');
+    fireEvent.change(first(), {target: {value: 'Torn box'}});
+    await act(async () => { fireEvent.click(document.querySelector('.dir-table tbody tr .acts button')!); });
+    expect(put()).toMatchObject({text: 'קרטון קרוע', textEn: 'Torn box', textRu: 'Коробка порвана'});
+});
+
+it('a report without a sheet tally is completed, and rolled back when it needs changes', async () => {
+    alone = {sheet: null, lines: [{lineNo: 1, packageType: 'CTN', marks: 'M', counts: [5], pallets: 1}]};
+    act(() => { fillForm({...report, ...alone} as Report); set({view: 'report'}); });
+    const hero = () => document.querySelector<HTMLElement>('.hero')!.dataset.state, row = () => document.querySelector<HTMLElement>('tr[data-line="1"]')!.dataset.state;
+    expect([hero(), document.querySelector('#btnClose')]).toEqual(['started', null]);
+    await act(async () => { fireEvent.click(document.querySelector('#btnComplete')!); });
+    expect(calls.filter(c => c.method !== 'GET').map(c => c.url.split('/').pop())).toEqual([String(report.id), 'close']);      // saved first
+    expect([hero(), row(), document.querySelector('#btnComplete')]).toEqual(['ready', 'done', null]);
+    await act(async () => { fireEvent.click(document.querySelector('#btnReopen')!); });
+    expect([hero(), row(), get().current!.status]).toEqual(['started', undefined, 'DRAFT']);
+    act(() => { fillForm({...report, status: 'CLOSED'} as Report); });
+    expect(document.querySelector('#btnReopen')).toBeNull();          // a closed sheet tally stays closed
 });
 
 it('a rollback to nothing clears the start time, and another count ends the offer', () => {
@@ -368,7 +400,7 @@ it('a common damage is chosen, and a new one is added on the fly; every row can 
     expect(field.value).toBe('Wet box');
     fireEvent.change(field, {target: {value: 'Wet box, Bent corner'}});
     await act(async () => { fireEvent.click(option('Add "Bent corner"')); });
-    expect(calls.find(c => c.url.endsWith('/common-damages/from-report'))!.body).toEqual({text: 'Bent corner'});
+    expect(calls.find(c => c.url.endsWith('/common-damages/from-report'))!.body).toEqual({text: 'Bent corner', lang: 'en'});
     expect(get().directory.damages).toHaveLength(3);
     expect(get().form.remarks[0].damage).toBe('Wet box, Bent corner');
     fireEvent.keyDown(field, {key: 'ArrowDown'});

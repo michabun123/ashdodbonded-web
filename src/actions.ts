@@ -2,6 +2,7 @@
 import {flushSync} from 'react-dom';
 import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
+import {damageText} from './lib/damages';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
 import {addLoad, freeColumn, lineTotal, patchLine, setCount, setDamage, toBody, toForm, touchLine, type Form, canRollBack, rollBack, rollbackFor, loads, type Rollback} from './lib/form';
 import {keepLabels, keepPallets, labelsOf, refreshPallets, removeOneLoad} from './lib/packing';
@@ -108,9 +109,9 @@ export async function addEmployee(fullName: string, reportField: string, role: s
 /** A damage typed in a report is offered in every damage field from now on. */
 export async function addDamage(text: string) {
     try {
-        const saved = await api<CommonDamage>('/api/v1/common-damages/from-report', 'POST', {text});
+        const saved = await api<CommonDamage>('/api/v1/common-damages/from-report', 'POST', {text, lang: get().lang});
         set(s => ({directory: {...s.directory, damages: [...s.directory.damages.filter(d => d.id !== saved.id), saved]}}));
-        snack(tr('damageKept', saved.text), false, undefined, true);
+        snack(tr('damageKept', damageText(saved, get().lang)), false, undefined, true);
         await loadDirectory();
     } catch (e) { fail(e); }
 }
@@ -204,6 +205,26 @@ export async function closeTally() {
         dropLocalOf(current.id);
         await loadList();
         snack(tr('tallyClosed'));
+    } catch (e) { fail(e); }
+}
+/** A report without a sheet tally is complete: saved and locked, green. It can be opened again, so there is no question first. */
+export async function completeReport() {
+    if (isClosed() || get().current?.sheet || await persist() !== 'saved') return;
+    const id = get().current!.id;
+    try {
+        fillForm(await api<Report>(`${REPORTS}/${id}/close`, 'POST'));
+        await loadList();
+        snack(tr('reportDone'), false, {label: tr('undo'), run: () => { if (get().current?.id === id) void reopenReport(); }}, true);
+    } catch (e) { fail(e); }
+}
+/** Back to work: the completed report is yellow and can be changed again. */
+export async function reopenReport() {
+    const {current} = get();
+    if (!current || current.sheet || !isClosed()) return;
+    try {
+        fillForm(await api<Report>(`${REPORTS}/${current.id}/reopen`, 'POST'));
+        await loadList();
+        snack(tr('reportOpen'));
     } catch (e) { fail(e); }
 }
 export async function deleteReport() {
@@ -675,7 +696,7 @@ export function shareText(): string {
     const r = get().current!;
     return [`${tr('appTitle')} — ${r.containerNumber}`,
         [tr(r.direction === 'EXPORT' ? 'export' : 'import'), r.vesselName, r.customer, r.unloadingDate].filter(Boolean).join(' · '),
-        `${tr('totalPackages')}: ${r.totalPackages} · ${tr('palletsShort')}: ${r.totalPallets}`, tr(r.status === 'CLOSED' ? 'closed' : 'draft')].join('\n');
+        `${tr('totalPackages')}: ${r.totalPackages} · ${tr('palletsShort')}: ${r.totalPallets}`, tr(r.status !== 'CLOSED' ? 'draft' : r.sheet ? 'closed' : 'stateReady')].join('\n');
 }
 /** The phone's share sheet (WhatsApp, Gmail...). False when there is none. */
 export async function shareNative(file: File, title = file.name, text = shareText()): Promise<boolean> {

@@ -122,4 +122,5 @@ it('a container is not started, in progress, ready to close or closed', () => {
     expect(reportState({status: 'DRAFT', sheet: sheet(6, 2)})).toBe('ready');
     expect(reportState({status: 'DRAFT', sheet: null})).toBe('started');
     expect(reportState({status: 'CLOSED', sheet: sheet(3, 1)})).toBe('done');
+    expect(reportState({status: 'CLOSED', sheet: null})).toBe('ready');
 });

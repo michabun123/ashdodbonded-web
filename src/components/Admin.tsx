@@ -1,9 +1,10 @@
 import {useCallback, useEffect, useState, type ReactNode} from 'react';
 import {closeDialog, fail, loadContacts, loadDirectory, refreshSettings, snack} from '../actions';
 import {api, ApiError} from '../lib/api';
+import {damageText} from '../lib/damages';
 import {useOutsideClick} from '../lib/outsideClick';
 import {set, tr, useApp, useT, type AdminTab} from '../store';
-import type {Employee, PackageType, User} from '../types';
+import type {CommonDamage, Employee, PackageType, User} from '../types';
 import {EMAIL} from './Mail';
 import {Field, Icon, IconButton, Modal, PasswordField} from './ui';
 
@@ -34,7 +35,7 @@ const orNull = (v: string) => v.trim() || null;
 
 // ---------------------------------------------------------------- a table whose rows are edited in place
 type Draft = Record<string, string | boolean>;
-type Cell = {f: string; type?: 'check' | 'number' | 'icon' | 'select'; max?: number; dir?: 'ltr' | 'rtl'; fallback?: string; options?: [string, string][]; placeholder?: string; hint?: string; fixed?: boolean};
+type Cell = {f: string; type?: 'check' | 'number' | 'icon' | 'select'; max?: number; dir?: 'ltr' | 'rtl'; fallback?: string; options?: [string, string][]; placeholder?: string; hint?: string; fixed?: boolean; shown?: string};      // shown: what is used while the cell is empty
 
 /** One row; without `item` it is the empty "add new" row at the end. */
 function EditRow({cells, item, defaults, add, onSave, onDelete, extra}: {cells: Cell[]; item?: object; defaults?: Draft; add: string; extra?: ReactNode; onSave: (d: Draft) => Promise<boolean>; onDelete?: () => void}) {
@@ -54,7 +55,7 @@ function EditRow({cells, item, defaults, add, onSave, onDelete, extra}: {cells: 
             if (c.type === 'select') return <td key={c.f}><select aria-label={t(c.f)} value={String(v)} onChange={e => edit(c.f, e.target.value)}><option value="">{t('fieldNone')}</option>{c.options!.map(([o, label]) => <option key={o} value={o}>{t(label)}</option>)}</select></td>;
             if (c.fixed && item) return <td key={c.f} className="c-code"><b className="mono">{String(v)}</b></td>;
             return <td key={c.f}><input type={c.type ?? 'text'} min={0} max={c.type ? 9999 : undefined} maxLength={c.max} dir={c.dir} aria-label={t(c.hint ?? c.f)} value={String(v)}
-                                        placeholder={item ? '' : c.placeholder ?? (i === cells.findIndex(x => x.f === 'name') ? t(add) : '')} onChange={e => edit(c.f, e.target.value)}/></td>;
+                                        placeholder={item ? c.shown ?? '' : c.placeholder ?? (i === cells.findIndex(x => x.f === 'name') ? t(add) : '')} onChange={e => edit(c.f, e.target.value)}/></td>;
         })}
         {extra}
         <td className="acts">
@@ -191,18 +192,23 @@ function Types() {
 }
 
 function Damages() {
-    const damages = useApp(s => s.directory.damages);
+    const damages = useApp(s => s.directory.damages), lang = useApp(s => s.lang);
     const t = useT(), url = '/api/v1/common-damages';
-    const cells: Cell[] = [{f: 'text', max: 200, hint: 'damageText', placeholder: t('addDamage')}, {f: 'sortOrder', type: 'number', hint: 'order'}, {f: 'active', type: 'check'}];
-    const save = (id?: number) => async (d: Draft) => !!orNull(String(d.text)) && saveRow(url, id, {text: String(d.text).trim(), sortOrder: order(d), active: d.active}, 'damageSaved', directoryChanged);
+    // the chosen language comes first
+    const texts = [{f: 'text', lang: 'he', name: 'עברית'}, {f: 'textEn', lang: 'en', name: 'English'}, {f: 'textRu', lang: 'ru', name: 'Русский'}].sort((a, b) => Number(b.lang === lang) - Number(a.lang === lang));
+    const cells = (d?: CommonDamage): Cell[] => [...texts.map((x, i): Cell => ({f: x.f, max: 200, dir: x.lang === 'he' ? 'rtl' : 'ltr', hint: x.name, placeholder: i ? '' : t('addDamage'), shown: d?.text})), {f: 'sortOrder', type: 'number', hint: 'order'}, {f: 'active', type: 'check'}];
+    const save = (id?: number) => async (d: Draft) => {
+        const [he, en, ru] = [d.text, d.textEn, d.textRu].map(x => orNull(String(x))), text = he ?? en ?? ru;      // one language is enough
+        return !!text && saveRow(url, id, {text, textEn: en, textRu: ru, sortOrder: order(d), active: d.active}, 'damageSaved', directoryChanged);
+    };
     return <>
         <p className="hint panel-hint"><Icon name="info"/> <span>{t('commonDamagesHint')}</span></p>
         <div className="table-wrap"><table className="tally dir-table">
-            <Head><th>{t('damageText')}</th><th className="c-num">{t('order')}</th><th className="c-chk">{t('active')}</th><th className="c-act2"/></Head>
+            <Head>{texts.map(x => <th key={x.f}>{x.name}</th>)}<th className="c-num">{t('order')}</th><th className="c-chk">{t('active')}</th><th className="c-act2"/></Head>
             <tbody>
-            {damages.map(d => <EditRow key={d.id} cells={cells} item={d} add="addDamage" onSave={save(d.id)}
-                                       onDelete={() => { if (confirm(tr('confirmDeleteDamage', d.text))) void change(() => api(`${url}/${d.id}`, 'DELETE'), 'damageDeleted', directoryChanged); }}/>)}
-            <EditRow cells={cells} add="addDamage" defaults={{active: true}} onSave={save()}/>
+            {damages.map(d => <EditRow key={d.id} cells={cells(d)} item={d} add="addDamage" onSave={save(d.id)}
+                                       onDelete={() => { if (confirm(tr('confirmDeleteDamage', damageText(d, lang)))) void change(() => api(`${url}/${d.id}`, 'DELETE'), 'damageDeleted', directoryChanged); }}/>)}
+            <EditRow key={lang} cells={cells()} add="addDamage" defaults={{active: true}} onSave={save()}/>
             </tbody>
         </table></div>
     </>;

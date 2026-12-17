@@ -1,6 +1,6 @@
 import {useEffect, useLayoutEffect, useRef, useState, type CSSProperties} from 'react';
 import {addDamage, openAdmin} from '../actions';
-import {damageOptions, lastDamage, splitDamages, withDamage} from '../lib/damages';
+import {damageOptions, isDamage, lastDamage, withDamage} from '../lib/damages';
 import {useApp, useReadonly, useT} from '../store';
 import {Icon} from './ui';
 
@@ -11,15 +11,15 @@ const ROOM = 240;                                                 // less space 
  * be added to the common list from here, without a visit to Settings.
  */
 export function DamageField({value, onChange, onBlur}: {value: string; onChange: (v: string) => void; onBlur?: () => void}) {
-    const damages = useApp(s => s.directory.damages), admin = useApp(s => s.me?.role === 'ADMIN'), readonly = useReadonly(), t = useT();
+    const damages = useApp(s => s.directory.damages), admin = useApp(s => s.me?.role === 'ADMIN'), lang = useApp(s => s.lang), readonly = useReadonly(), t = useT();
     const [focused, setFocused] = useState(false), [closed, setClosed] = useState(false), [typing, setTyping] = useState(false), [at, setAt] = useState(-1);
     const [place, setPlace] = useState<CSSProperties>({});
     const input = useRef<HTMLInputElement>(null), menu = useRef<HTMLUListElement>(null);
 
-    const last = lastDamage(value), fresh = last !== '' && last.length <= 200 && !damages.some(d => same(d.text, last));
+    const last = lastDamage(value), fresh = last !== '' && last.length <= 200 && !damages.some(d => isDamage(d, last));
     const choose = (text: string) => { onChange(withDamage(value, text, typing)); setTyping(false); setAt(-1); };
     const options: {icon: string; text: string; sub?: string; cls: string; pick: () => void}[] = [
-        ...damageOptions(damages, value, typing).map(text => ({icon: 'report_problem', text, cls: '', pick: () => choose(text)})),
+        ...damageOptions(damages, value, typing, lang).map(text => ({icon: 'report_problem', text, cls: '', pick: () => choose(text)})),
         ...(fresh ? [{icon: 'playlist_add', text: t('damageKeep', last), sub: t('damageKeepHint'), cls: 'employ', pick: () => { setTyping(false); setAt(-1); void addDamage(last); }}] : []),
         ...(admin ? [{icon: 'tune', text: t('damageManage'), cls: 'manage', pick: () => { input.current?.blur(); void openAdmin('damages'); }}] : [])];
     const open = focused && !closed && !readonly && options.length > 0, marked = Math.min(at, options.length - 1);
@@ -67,4 +67,3 @@ export function DamageField({value, onChange, onBlur}: {value: string; onChange:
         </ul>}
     </>;
 }
-const same = (a: string, b: string) => splitDamages(a).length === 1 && a.localeCompare(b, undefined, {sensitivity: 'base'}) === 0;
