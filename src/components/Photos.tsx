@@ -20,7 +20,7 @@ export function PhotoBox({lineNo}: {lineNo: number | null}) {
     return <div className="photo-box">
         {!readonly && <div className="photo-acts">
             <button type="button" className="btn tonal" onClick={openCamera}><Icon name="photo_camera"/> <span>{t('takePhoto')}</span></button>
-            <button type="button" className="btn outlined" onClick={openGallery}><Icon name="image"/> <span>{t('fromGallery')}</span></button>{camera}{gallery}
+            <button type="button" className="btn outlined" onClick={openGallery}><Icon name="upload"/> <span>{t('fromGallery')}</span></button>{camera}{gallery}
         </div>}
         <div className="it-photos">{photos.filter(p => (p.lineNo ?? null) === lineNo).map(p =>
             <button key={p.id} type="button" onClick={() => set({viewing: p})}><img src={photoUrl(p)} alt={photoLabel(p)}/></button>)}</div>

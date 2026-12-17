@@ -6,7 +6,7 @@ import {readJson} from './lib/storage';
 import type {Directory, MailContact, OutboxItem, Photo, Report, ReportSummary, Settings, User} from './types';
 
 export type Dialog = 'item' | 'addLoad' | 'issue' | 'finish' | 'recognize' | 'load' | 'admin' | 'mail' | 'calc' | 'guide';
-export type AdminTab = 'employees' | 'roles' | 'types' | 'contacts' | 'users';
+export type AdminTab = 'employees' | 'roles' | 'types' | 'damages' | 'contacts' | 'users';
 export type SaveState = 'savingNow' | 'savedNow' | 'savedHere';
 export interface Snack { id: number; text: string; error: boolean; done?: boolean; action?: {label: string; run: () => void} }
 
@@ -33,7 +33,7 @@ export const PHONE = window.matchMedia('(max-width: 640px)');          // the li
 
 export const useApp = create<State>(() => ({
     ready: false, me: null, loginError: '', lang: isLang(savedLang) ? savedLang : 'he', online: navigator.onLine,
-    settings, directory: readJson('sclad.directory', {roles: [], employees: []}), contacts: readJson('sclad.mailContacts', []),
+    settings, directory: {roles: [], employees: [], damages: [], ...readJson<Partial<Directory>>('sclad.directory', {})}, contacts: readJson('sclad.mailContacts', []),
     form: toForm(null, settings), current: null, localId: null, invalid: [], photos: [],
     reports: [], query: '', outbox: [], view: 'report', filter: 'all', saveState: null,
     dialog: null, adminTab: 'employees', openLine: 1, viewing: null, drawer: !NARROW.matches, snack: null, approving: []

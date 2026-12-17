@@ -1,6 +1,7 @@
 import {addPhotos, editForm, photoLabel, photoUrl} from '../actions';
 import {newRemark, type Remark} from '../lib/form';
 import {set, useApp, useReadonly, useT} from '../store';
+import {DamageField} from './DamageField';
 import {CardHead} from './ReportForm';
 import {Icon, useFilePicker} from './ui';
 import {useRef} from 'react';
@@ -28,11 +29,13 @@ export function Remarks() {
                 const shots = photos.filter(p => p.lineNo === Number(r.lineNo)).length;
                 return <tr key={r.key} className={`${r.keep ? 'keep' : ''} ${isEmpty(r) && !r.keep && r !== open ? 'spare' : ''}`}>
                     <td className="rm-no" data-label={t('serial')}><input type="number" min="1" inputMode="numeric" aria-label={t('serial')} value={r.lineNo} onChange={e => change(r.key, {lineNo: e.target.value})}/></td>
-                    <td className="rm-dmg" data-label={t('damageRemarks')}><input maxLength={500} aria-label={t('damageRemarks')} value={r.damage} onChange={e => change(r.key, {damage: e.target.value})}/></td>
+                    <td className="rm-dmg" data-label={t('damageRemarks')}><DamageField value={r.damage} onChange={damage => change(r.key, {damage})}/></td>
                     <td className="rm-qty" data-label={t('quantityRemarks')}><input maxLength={500} aria-label={t('quantityRemarks')} value={r.quantity} onChange={e => change(r.key, {quantity: e.target.value})}/></td>
                     <td className="row-acts">
                         <button type="button" className="row-cam" title={t('photoForLine', r.lineNo)} aria-label={t('photoForLine', r.lineNo)} disabled={readonly} onClick={() => pick(openCamera, Number(r.lineNo) || null)}>
                             <Icon name="photo_camera"/>{shots > 0 && <span className="cam-badge">{shots}</span>}</button>
+                        <button type="button" className="row-cam" title={t('uploadForLine', r.lineNo)} aria-label={t('uploadForLine', r.lineNo)} disabled={readonly} onClick={() => pick(openGallery, Number(r.lineNo) || null)}>
+                            <Icon name="upload"/></button>
                         <button type="button" className="row-del" title={t('deleteRow')} aria-label={t('deleteRow')} disabled={readonly} onClick={() => editForm(f => ({...f, remarks: f.remarks.filter(x => x.key !== r.key)}))}><Icon name="close"/></button>
                     </td>
                 </tr>;
@@ -42,7 +45,7 @@ export function Remarks() {
             <Icon name="photo_library"/><h3>{t('photos')}</h3><span className="chip draft">{photos.length}</span>
             <span className="hint">{t('photosInExport')}</span><span className="spacer"/>
             <button type="button" className="btn tonal small" disabled={readonly} onClick={() => pick(openCamera, null)}><Icon name="photo_camera"/> <span>{t('takePhoto')}</span></button>
-            <button type="button" className="btn outlined small" disabled={readonly} onClick={() => pick(openGallery, null)}><Icon name="image"/> <span>{t('fromGallery')}</span></button>
+            <button type="button" className="btn outlined small" disabled={readonly} onClick={() => pick(openGallery, null)}><Icon name="upload"/> <span>{t('fromGallery')}</span></button>
         </div>
         <div className="photo-strip">
             {photos.map(p => <button key={p.id} type="button" className="photo-tile" onClick={() => set({viewing: p})}>

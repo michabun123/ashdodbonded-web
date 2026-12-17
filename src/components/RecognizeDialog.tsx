@@ -55,7 +55,7 @@ export function RecognizeDialog() {
             })}</div></>}
         {!busy && <div className="ap-actions">
             <button type="button" className={`btn ${found.length ? 'tonal' : 'filled'}`} onClick={openCamera}><Icon name="photo_camera"/> <span>{t(preview ? 'takeAnother' : 'takePhoto')}</span></button>
-            <button type="button" className="btn outlined" onClick={openGallery}><Icon name="image"/> <span>{t('fromGallery')}</span></button>
+            <button type="button" className="btn outlined" onClick={openGallery}><Icon name="upload"/> <span>{t('fromGallery')}</span></button>
         </div>}{camera}{gallery}
         <small className="rc-note">{t('recognizeNote')}</small>
     </Modal>;

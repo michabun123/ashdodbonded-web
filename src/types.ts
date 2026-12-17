@@ -6,7 +6,8 @@ export interface ItemRecognition { seen: string; matches: {lineNo: number; confi
 export interface Settings { packageTypes: PackageType[]; minColumns: number; maxColumns: number; mailEnabled?: boolean; sheetReading?: boolean; officeEmail?: string }
 export interface JobRole { id: number; name: string; icon?: string | null; reportField?: string | null; sortOrder?: number | null; active: boolean; employees: number }
 export interface Employee { id: number; fullName: string; phone?: string | null; active: boolean; roleIds: number[] }
-export interface Directory { roles: JobRole[]; employees: Employee[] }
+export interface CommonDamage { id: number; text: string; sortOrder?: number | null; active: boolean }
+export interface Directory { roles: JobRole[]; employees: Employee[]; damages: CommonDamage[] }
 export interface MailContact { id: number; name: string; email: string; note?: string | null; defaultSelected: boolean; active: boolean }
 
 export interface SheetItem {

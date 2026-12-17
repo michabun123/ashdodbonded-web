@@ -7,8 +7,8 @@ import type {Employee, PackageType, User} from '../types';
 import {EMAIL} from './Mail';
 import {Field, Icon, IconButton, Modal, PasswordField} from './ui';
 
-const TABS: [AdminTab, string, string][] = [['employees', 'badge', 'employees'], ['roles', 'work', 'jobRoles'], ['types', 'inventory_2', 'packageTypes'], ['contacts', 'contact_mail', 'mailContacts'], ['users', 'manage_accounts', 'users']];
-const PANELS = {employees: Employees, roles: Roles, types: Types, contacts: Contacts, users: Users};
+const TABS: [AdminTab, string, string][] = [['employees', 'badge', 'employees'], ['roles', 'work', 'jobRoles'], ['types', 'inventory_2', 'packageTypes'], ['damages', 'report_problem', 'commonDamages'], ['contacts', 'contact_mail', 'mailContacts'], ['users', 'manage_accounts', 'users']];
+const PANELS = {employees: Employees, roles: Roles, types: Types, damages: Damages, contacts: Contacts, users: Users};
 const REPORT_FIELDS: [string, string][] = [['WORK_MANAGER', 'workManager'], ['STOREKEEPER', 'storekeeperName'], ['FORKLIFT_OPERATORS', 'forkliftOperators'], ['WORKERS', 'workers']];
 const ICONS = ['forklift', 'engineering', 'warehouse', 'construction', 'fact_check', 'badge', 'person', 'groups', 'supervisor_account', 'support_agent', 'handyman', 'security',
     'cleaning_services', 'local_shipping', 'directions_boat', 'directions_car', 'inventory_2', 'pallet', 'grid_on', 'package_2', 'deployed_code', 'shelves', 'propane_tank',
@@ -188,6 +188,24 @@ function Types() {
         <EditRow cells={cells} add="addPackageType" defaults={{active: true}} onSave={save()}/>
         </tbody>
     </table></div>;
+}
+
+function Damages() {
+    const damages = useApp(s => s.directory.damages);
+    const t = useT(), url = '/api/v1/common-damages';
+    const cells: Cell[] = [{f: 'text', max: 200, hint: 'damageText', placeholder: t('addDamage')}, {f: 'sortOrder', type: 'number', hint: 'order'}, {f: 'active', type: 'check'}];
+    const save = (id?: number) => async (d: Draft) => !!orNull(String(d.text)) && saveRow(url, id, {text: String(d.text).trim(), sortOrder: order(d), active: d.active}, 'damageSaved', directoryChanged);
+    return <>
+        <p className="hint panel-hint"><Icon name="info"/> <span>{t('commonDamagesHint')}</span></p>
+        <div className="table-wrap"><table className="tally dir-table">
+            <Head><th>{t('damageText')}</th><th className="c-num">{t('order')}</th><th className="c-chk">{t('active')}</th><th className="c-act2"/></Head>
+            <tbody>
+            {damages.map(d => <EditRow key={d.id} cells={cells} item={d} add="addDamage" onSave={save(d.id)}
+                                       onDelete={() => { if (confirm(tr('confirmDeleteDamage', d.text))) void change(() => api(`${url}/${d.id}`, 'DELETE'), 'damageDeleted', directoryChanged); }}/>)}
+            <EditRow cells={cells} add="addDamage" defaults={{active: true}} onSave={save()}/>
+            </tbody>
+        </table></div>
+    </>;
 }
 
 function Contacts() {

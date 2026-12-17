@@ -4,6 +4,7 @@ import {lineTotal, loads, palletsOf} from '../lib/form';
 import {goodsIcon, goodsName, ITEM_STATES, num, percent, stateOf} from '../lib/sheet';
 import {useApp, useReadonly, useT} from '../store';
 import {typeName} from './LinesTable';
+import {DamageField} from './DamageField';
 import {IssueButton} from './IssueDialog';
 import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
@@ -62,7 +63,7 @@ export function ItemDialog() {
             </div>
             <h3><Icon name="report_problem"/><span>{t('damageHere')}</span></h3>
             <div className="it-damage">
-                <input maxLength={500} dir="auto" aria-label={t('damageHere')} disabled={readonly} value={damage} onChange={e => setDamage(e.target.value)} onBlur={keepDamage}/>
+                <DamageField value={damage} onChange={setDamage} onBlur={keepDamage}/>
             </div>
             <h3><Icon name="photo_camera"/><span>{t('itemPhotos')}</span></h3>
             <PhotoBox lineNo={no}/>

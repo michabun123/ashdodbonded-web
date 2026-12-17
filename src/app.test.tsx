@@ -18,6 +18,7 @@ let mailDown: boolean;
 let guess: object | null;
 const forklift = {id: 5, name: 'Forklift driver', icon: 'forklift', reportField: 'FORKLIFT_OPERATORS', active: true};
 let employees: object[];
+let damages: object[];
 
 beforeEach(async () => {
     calls = [];
@@ -25,6 +26,7 @@ beforeEach(async () => {
     mailDown = false;
     guess = null;
     employees = [];
+    damages = [{id: 1, text: 'Torn box', active: true}, {id: 2, text: 'Wet box', active: true}];
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async (url: string, o: RequestInit = {}) => {
         const method = o.method ?? 'GET', body = typeof o.body === 'string' ? JSON.parse(o.body) : o.body;
@@ -36,6 +38,12 @@ beforeEach(async () => {
         if (url.startsWith('/api/v1/tally-reports?')) return json({content: []});
         if (url.startsWith('/api/v1/sheets/samples/')) return new Response(new Uint8Array([1]), {status: 200});
         if (url === '/api/v1/job-roles') return json([forklift]);
+        if (url === '/api/v1/common-damages') return json(damages);
+        if (url === '/api/v1/common-damages/from-report') {
+            const added = {id: 8, text: (body as {text: string}).text, active: true};
+            damages.push(added);
+            return json(added);
+        }
         if (url === '/api/v1/employees') return json(employees);
         if (url === '/api/v1/employees/from-report') {
             const added = {id: 1, fullName: (body as {fullName: string}).fullName, active: true, roleIds: [5]};
@@ -248,6 +256,29 @@ it('3 cases entered at once get 3 labels, and the number of pallets can be corre
     fireEvent.click(document.querySelector('.dialog.labels .btn.filled')!);
     await act(flushSave);
     expect(puts().at(-1)!.body).toMatchObject({lines: [{lineNo: 1, pallets: 2, labelsPrinted: 3}]});
+});
+
+it('a common damage is chosen, and a new one is added on the fly; every row can upload a photo', async () => {
+    openSheet();
+    act(() => set({view: 'report'}));
+    const field = document.querySelector<HTMLInputElement>('#remarksBody .rm-dmg input')!;
+    const options = () => [...document.querySelectorAll('.damage-menu li')];
+    const option = (text: string) => options().find(o => o.textContent!.includes(text))!;
+    fireEvent.focus(field);
+    expect(options().map(o => o.querySelector('.pm-name')!.textContent)).toEqual(['Torn box', 'Wet box']);
+    fireEvent.click(option('Wet box'));
+    expect(field.value).toBe('Wet box');
+    fireEvent.change(field, {target: {value: 'Wet box, Bent corner'}});
+    await act(async () => { fireEvent.click(option('Add "Bent corner"')); });
+    expect(calls.find(c => c.url.endsWith('/common-damages/from-report'))!.body).toEqual({text: 'Bent corner'});
+    expect(get().directory.damages).toHaveLength(3);
+    expect(get().form.remarks[0].damage).toBe('Wet box, Bent corner');
+    fireEvent.keyDown(field, {key: 'ArrowDown'});
+    fireEvent.keyDown(field, {key: 'Enter'});
+    expect(field.value).toBe('Wet box, Bent corner, Torn box');
+    fireEvent.blur(field);
+    expect(options()).toHaveLength(0);
+    expect(document.querySelectorAll('#remarksBody tr:first-child .row-cam')).toHaveLength(2);       // camera and upload
 });
 
 it('a problem needs a note, marks the line and blocks the approval until it is solved', async () => {

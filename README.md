@@ -29,7 +29,7 @@ src/
   actions.ts            everything the app does: sign-in, open, save, count, load, share, offline
   types.ts              data exchanged with the server
   lib/                  form.ts (report as pure functions), sheet.ts, barcode.ts, calc.ts, files.ts, api.ts, theme.ts, outsideClick.ts, packing.ts
-  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, AddLoadDialog, ApproveDialog, LabelsDialog, FinishDialog, IssueDialog, RecognizeDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
+  components/           TopBar, Drawer, SheetView, Loads, ItemDialog, AddLoadDialog, DamageField, ApproveDialog, LabelsDialog, FinishDialog, IssueDialog, RecognizeDialog, LoadDialog, ReportForm, LinesTable, Remarks, People,
                         Photos, Mail, Calc, Guide, Admin, Login, ScrollArrows, ui (shared parts)
   i18n/                 he.json, en.json, ru.json — the same keys in all three
   styles/               material.css, sheet.css, app.css
@@ -91,6 +91,8 @@ changes or removes its row.
 - **Taps on a card:** `useTaps` (`ui.tsx`) waits 280 ms for a second tap: one opens the item, two call `showInReport`, which scrolls to
   the line and marks it. The keyboard opens the item at once.
 - **Which item is this:** `RecognizeDialog` sends one photo and lists up to 3 suggestions; shown only when `settings.sheetReading` is true.
+- **Damage remarks:** `DamageField` (report and item window) offers `directory.damages`; the text rules are in `lib/damages.ts`. The list is
+  `position: fixed`, because the table and the item window scroll. `addDamage` keeps a typed one for everybody. The list is saved on the device for work offline.
 - **Labels:** `ApproveDialog` enables the approval only when `Line.labelsPrinted` equals the count. `LabelsDialog` draws one ticket per
   pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) and lets the worker correct the number of pallets, with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
 - **Partially done:** the same `ApproveDialog` in yellow for an item in state *started*; the note is required (`finishPartially`).

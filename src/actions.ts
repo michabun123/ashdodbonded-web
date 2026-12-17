@@ -8,7 +8,7 @@ import {keepLabels, keepPallets, labelsOf, refreshPallets, removeOneLoad} from '
 import {goodsName, liveProgress, stateOf} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
 import {get, NARROW, normaliseSettings, set, tr, type AdminTab, type Dialog, type Snack} from './store';
-import type {ItemRecognition, Employee, JobRole, MailContact, OutboxItem, Photo, Report, ReportBody, ReportSummary, Settings, SheetDraft, User} from './types';
+import type {CommonDamage, ItemRecognition, Employee, JobRole, MailContact, OutboxItem, Photo, Report, ReportBody, ReportSummary, Settings, SheetDraft, User} from './types';
 
 // ---------------------------------------------------------------- messages, language, panels
 let snackTimer: ReturnType<typeof setTimeout>;
@@ -91,9 +91,9 @@ export async function refreshSettings() {
 }
 export async function loadDirectory() {
     try {
-        const [roles, employees] = await Promise.all([api<JobRole[]>('/api/v1/job-roles'), api<Employee[]>('/api/v1/employees')]);
-        writeJson('sclad.directory', {roles, employees});
-        set({directory: {roles, employees}});
+        const [roles, employees, damages] = await Promise.all([api<JobRole[]>('/api/v1/job-roles'), api<Employee[]>('/api/v1/employees'), api<CommonDamage[]>('/api/v1/common-damages')]);
+        writeJson('sclad.directory', {roles, employees, damages});
+        set({directory: {roles, employees, damages}});
     } catch { /* offline: the saved copy */ }
 }
 /** A name typed into a people field becomes an employee with the role of that field, without a visit to Settings. */
@@ -102,6 +102,15 @@ export async function addEmployee(fullName: string, reportField: string, role: s
         const saved = await api<Employee>('/api/v1/employees/from-report', 'POST', {fullName, reportField});
         set(s => ({directory: {...s.directory, employees: [...s.directory.employees.filter(e => e.id !== saved.id), saved]}}));
         snack(tr('employeeAdded', saved.fullName, role), false, undefined, true);
+        await loadDirectory();
+    } catch (e) { fail(e); }
+}
+/** A damage typed in a report is offered in every damage field from now on. */
+export async function addDamage(text: string) {
+    try {
+        const saved = await api<CommonDamage>('/api/v1/common-damages/from-report', 'POST', {text});
+        set(s => ({directory: {...s.directory, damages: [...s.directory.damages.filter(d => d.id !== saved.id), saved]}}));
+        snack(tr('damageKept', saved.text), false, undefined, true);
         await loadDirectory();
     } catch (e) { fail(e); }
 }
