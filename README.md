@@ -96,7 +96,7 @@ changes or removes its row.
   `position: fixed`, because the table and the item window scroll. `addDamage` keeps a typed one for everybody. The list is saved on the device for work offline.
 - **Labels:** `ApproveDialog` enables the approval only when `Line.labelsPrinted` equals the count. `LabelsDialog` draws one ticket per
   pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) and lets the worker correct the number of pallets, with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
-- **Close with condition** (state `partial`): the same `ApproveDialog` in yellow for an item in state *started*; labels and the reason are required
+- **Close with condition** (state `partial`): the same `ApproveDialog` in yellow for an item in state *started*; the button works only with labels and a reason
   (`finishPartially`). The item stays yellow and `ContactManager` asks to contact the work manager, with the name from the report.
 - **Card <-> line:** a double tap on a card opens its report line (`showInReport`), a double click on a line opens its card (`showInSheet`),
   except on buttons, the package type and filled fields, where a double click selects the value.

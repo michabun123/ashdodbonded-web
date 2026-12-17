@@ -323,9 +323,12 @@ it('partially done needs labels and a note; the finished tally goes to the offic
     expect([...document.querySelectorAll('.ticket header')].map(x => x.textContent)).toEqual(['PIZZA OVEN1 / 1']);
     expect(document.querySelector('.ticket p')!.textContent).toBe('Pallet 1 · 3 Carton');
     fireEvent.click(document.querySelector('.dialog.labels .btn.filled')!);
-    fireEvent.click(finish());
-    expect(popup()!.querySelector('[role=alert]')).not.toBeNull();
+    expect(finish().disabled).toBe(true);                          // labels are printed, the note is still missing
+    expect(popup()!.textContent).toContain('Write why the item is closed with a condition');
+    fireEvent.change(document.querySelector('#apNote')!, {target: {value: '   '}});
+    expect(finish().disabled).toBe(true);
     fireEvent.change(document.querySelector('#apNote')!, {target: {value: 'one is lost'}});
+    expect(finish().disabled).toBe(false);
     fireEvent.click(finish());
     expect(document.querySelector<HTMLElement>('#linesBody [data-line="1"]')!.dataset.state).toBe('partial');
     expect(document.querySelector('#linesBody [data-line="1"] .contact-mgr')!.textContent).toContain('Contact the work manager');
