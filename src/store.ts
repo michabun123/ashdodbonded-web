@@ -1,6 +1,6 @@
 import {create} from 'zustand';
 import {isLang, translate, type Lang} from './i18n';
-import {toForm, type Form} from './lib/form';
+import {toForm, type Form, type Rollback} from './lib/form';
 import type {ItemState} from './lib/sheet';
 import {readJson} from './lib/storage';
 import type {Directory, MailContact, OutboxItem, Photo, Report, ReportSummary, Settings, User} from './types';
@@ -19,6 +19,7 @@ export interface State {
     dialog: Dialog | null; adminTab: AdminTab; openLine: number; viewing: Photo | null;
     drawer: boolean; snack: Snack | null;
     approving: number[];                                          // complete items the popup asks about, one after the other
+    rollbacks: Record<number, Rollback>;                          // line -> its state before "All counted"
 }
 
 /** Saved settings of older versions had plain type codes. */
@@ -36,7 +37,7 @@ export const useApp = create<State>(() => ({
     settings, directory: {roles: [], employees: [], damages: [], ...readJson<Partial<Directory>>('sclad.directory', {})}, contacts: readJson('sclad.mailContacts', []),
     form: toForm(null, settings), current: null, localId: null, invalid: [], photos: [],
     reports: [], query: '', outbox: [], view: 'report', filter: 'all', saveState: null,
-    dialog: null, adminTab: 'employees', openLine: 1, viewing: null, drawer: !NARROW.matches, snack: null, approving: []
+    dialog: null, adminTab: 'employees', openLine: 1, viewing: null, drawer: !NARROW.matches, snack: null, approving: [], rollbacks: {}
 }));
 
 export const get = useApp.getState;

@@ -3,7 +3,7 @@ import {flushSync} from 'react-dom';
 import {dirOf, type Lang} from './i18n';
 import {api, ApiError, messageOf, REPORTS, request, SHEETS, upload} from './lib/api';
 import {downloadFile, sheetPage, sha256, shrinkImage, toDataUrl} from './lib/files';
-import {addLoad, freeColumn, lineTotal, patchLine, setCount, setDamage, toBody, toForm, touchLine, type Form} from './lib/form';
+import {addLoad, freeColumn, lineTotal, patchLine, setCount, setDamage, toBody, toForm, touchLine, type Form, canRollBack, rollBack, rollbackFor} from './lib/form';
 import {keepLabels, keepPallets, labelsOf, refreshPallets, removeOneLoad} from './lib/packing';
 import {goodsName, liveProgress, stateOf} from './lib/sheet';
 import {readJson, writeJson} from './lib/storage';
@@ -143,7 +143,7 @@ export function fillForm(report: Report | null, content: Partial<ReportBody> | n
     const form = {...toForm(content, get().settings, get().me?.fullName), sheet: !!report?.sheet};
     set(s => ({
         current: report, localId: null, invalid: [], approving: [], form: report?.status === 'DRAFT' ? refreshPallets(form) : form,
-        ...(report && report.id === before ? {} : {photos: [], filter: 'all' as const, saveState: null}),
+        ...(report && report.id === before ? {} : {photos: [], filter: 'all' as const, saveState: null, rollbacks: {}}),
         view: report?.sheet ? s.view : 'report'
     }));
     if (report && report.id !== before) void loadPhotos();
@@ -258,10 +258,28 @@ export function countItem(line: number, qty: number) {
         if (get().current?.id === report && get().form.lines[line - 1].counts[counted.column] === String(qty)) removeLoad(line, counted.column);
     }});
 }
-export const countRest = (line: number) => {
-    const item = itemAt(line);
-    if (item) countItem(line, item.declared - lineTotal(get().form.lines[line - 1]));
-};
+/** "All counted": the item is complete, so the approval popup opens at once. A mistake is taken back with rollbackItem. */
+export function countRest(line: number) {
+    const item = itemAt(line), before = get().form;
+    if (!item) return;
+    countItem(line, item.declared - lineTotal(before.lines[line - 1]));
+    const after = get().form;
+    if (after === before) return;                                 // closed, or no free column
+    set(s => ({rollbacks: {...s.rollbacks, [line]: rollbackFor(before, after, line)}}));
+    clearTimeout(doneTimer);
+    askNow();                                                     // other items counted a moment ago
+    if (stateOf(after.lines[line - 1], item.declared) === 'waiting') requestApproval(line);
+}
+/** Back to the state before "All counted", also after the approval. */
+export function rollbackItem(line: number) {
+    const {form, rollbacks} = get(), r = rollbacks[line];
+    if (isClosed() || !canRollBack(form, line, r)) return;
+    leaveApproval(line);
+    set(s => ({rollbacks: Object.fromEntries(Object.entries(s.rollbacks).filter(([k]) => Number(k) !== line))}));
+    editForm(f => rollBack(f, line, r));                           // nothing new is complete: no question to ask
+    queueSave();
+    snack(tr('rolledBack', line, lineTotal(r.before)));
+}
 /** A change made on a Sheet Tally card or in its popup: applied and saved by itself. */
 function editItem(change: (f: Form) => Form) {
     const before = get().form;
@@ -342,13 +360,14 @@ function askApproval(before: Form) {
     if (!current?.sheet || isClosed()) return;
     if (countedBefore?.id !== current.id) countedBefore = {id: current.id, form: before};
     clearTimeout(doneTimer);
-    doneTimer = setTimeout(() => {
-        const {current: now, form} = get(), from = countedBefore;
-        countedBefore = null;
-        if (!from || !now?.sheet || now.id !== from.id) return;
-        const items = now.sheet.items, was = liveProgress(items, from.form).waiting;
-        requestApproval(...liveProgress(items, form).waiting.filter(line => !was.includes(line)));
-    }, 900);
+    doneTimer = setTimeout(askNow, 900);
+}
+function askNow() {
+    const {current: now, form} = get(), from = countedBefore;
+    countedBefore = null;
+    if (!from || !now?.sheet || now.id !== from.id) return;
+    const items = now.sheet.items, was = liveProgress(items, from.form).waiting;
+    requestApproval(...liveProgress(items, form).waiting.filter(line => !was.includes(line)));
 }
 /** Puts items in the queue of the approval popup. */
 export const requestApproval = (...lines: number[]) => set(s => ({approving: [...new Set([...s.approving, ...lines])]}));

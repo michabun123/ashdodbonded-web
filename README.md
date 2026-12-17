@@ -98,6 +98,8 @@ changes or removes its row.
   pallet (`labelsOf` in `lib/packing.ts`, `keepLabels` drops them when their number changes) and lets the worker correct the number of pallets, with a random barcode (simulation, at most 200 drawn); "Print" records it and closes the window.
 - **Close with condition** (state `partial`): the same `ApproveDialog` in yellow for an item in state *started*; the button works only with labels and a reason
   (`finishPartially`). The item stays yellow and `ContactManager` asks to contact the work manager, with the name from the report.
+- **All counted:** `countRest` opens the approval popup at once and keeps the line as it was in `rollbacks`. `RollbackButton` (popup, card, item
+  window) restores it, also after the approval, while the count is unchanged. Kept in memory: gone after a reload or when another container is opened.
 - **Card <-> line:** a double tap on a card opens its report line (`showInReport`), a double click on a line opens its card (`showInSheet`),
   except on buttons, the package type and filled fields, where a double click selects the value.
 - **Finishing:** after the last item `itemFinished` opens `FinishDialog`; `finishTally` closes the report and then sends it to the

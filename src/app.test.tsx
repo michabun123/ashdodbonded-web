@@ -86,6 +86,42 @@ it('a number typed in the report moves the card', () => {
     expect(card()).toBe('done');
 });
 
+it('"All counted" asks for the approval at once, and can be rolled back before and after it', () => {
+    openSheet();
+    const card = () => document.querySelector<HTMLElement>('.item-card[data-line="1"]')!;
+    const popup = () => document.querySelector('.dialog.approve');
+    const line = () => get().form.lines[0];
+    fireEvent.click(card().querySelector('.q-one')!);
+    const before = line(), all = () => fireEvent.click(card().querySelector('.q-all')!);
+    expect(card().querySelector('.rollback-btn')).toBeNull();
+    all();
+    expect(popup()!.querySelector('.rollback-btn')!.textContent).toContain('Rollback to 1');
+    fireEvent.click(popup()!.querySelector('.rollback-btn')!);
+    expect(popup()).toBeNull();
+    expect(line()).toEqual(before);
+    all();
+    act(() => { labelsPrinted(1); approveItem(1); });
+    expect(card().dataset.state).toBe('done');
+    fireEvent.click(card().querySelector('.rollback-btn')!);
+    expect(line()).toEqual(before);
+    expect(card().dataset.state).toBe('started');
+    expect(card().querySelector('.rollback-btn')).toBeNull();
+});
+
+it('a rollback to nothing clears the start time, and another count ends the offer', () => {
+    openSheet();
+    const all = () => fireEvent.click(document.querySelector('.item-card[data-line="1"] .q-all')!);
+    all();
+    expect(get().form.text.startTime).not.toBe('');
+    fireEvent.click(document.querySelector('.dialog.approve .rollback-btn')!);
+    expect([get().form.text.startTime, get().form.lines[0].counts.join('')]).toEqual(['', '']);
+    all();
+    act(() => set({view: 'report', approving: []}));
+    type(1, 0, '2');
+    act(() => set({view: 'sheet'}));
+    expect(document.querySelector('.rollback-btn')).toBeNull();
+});
+
 it('without network the count stays on the device', async () => {
     openSheet();
     offline = true;

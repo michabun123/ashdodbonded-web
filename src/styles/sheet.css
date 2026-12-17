@@ -444,3 +444,9 @@
 #linesBody td { touch-action: manipulation; }
 .item-card.found { animation: found 2.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .tally td.total .tot-none { animation: none; } }
+
+/* ---------- taking "All counted" back ---------- */
+.rollback-btn { min-height: 48px; justify-content: center; }
+.item-card > .rollback-btn { margin: 0 12px 12px; }
+.item-card[data-state=done] > .rollback-btn { margin-top: 10px; }
+.dialog.item .rollback-btn { width: 100%; margin-top: 10px; }

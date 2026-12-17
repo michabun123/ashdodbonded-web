@@ -9,6 +9,7 @@ import {ContactManager} from './ContactManager';
 import {IssueButton} from './IssueDialog';
 import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
+import {RollbackButton} from './RollbackButton';
 import {Barcode, Icon, useFlash, useTaps} from './ui';
 
 const SAVE_ICONS = {savingNow: 'sync', savedNow: 'cloud_done', savedHere: 'smartphone'};
@@ -106,6 +107,7 @@ function ItemCard({item, actual, state, readonly}: {item: SheetItem; actual: num
             <Icon name="incomplete_circle"/> <span>{t('partialApprove')}</span></button></div>}
         {!readonly && state === 'waiting' && <div className="ic-approve"><button type="button" className="btn approve-btn" aria-label={`${t('approveItem')}: ${name}`} onClick={() => requestApproval(item.lineNo)}>
             <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
+        {(state === 'waiting' || state === 'done') && <RollbackButton line={item.lineNo}/>}
     </article>;
 }
 

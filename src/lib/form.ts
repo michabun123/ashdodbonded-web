@@ -92,6 +92,18 @@ export function addLoad(f: Form, line: number, qty: number, marks: string, s: Se
     return {form: started(setCount(g, line, column, String(qty), s)), column};
 }
 
+/** "All counted" can be taken back while its count is still there. */
+export interface Rollback { before: Line; counts: string; startTime: string }
+const countsOf = (l: Line) => JSON.stringify(loads(l));
+export const rollbackFor = (before: Form, after: Form, line: number): Rollback =>
+    ({before: before.lines[line - 1], counts: countsOf(after.lines[line - 1]), startTime: before.text.startTime});
+export const canRollBack = (f: Form, line: number, r?: Rollback): r is Rollback => !!r && countsOf(f.lines[line - 1]) === r.counts;
+/** The line as it was before, with its approval and labels; a note or a problem written since then stays. */
+export function rollBack(f: Form, line: number, r: Rollback): Form {
+    const {note, issue} = f.lines[line - 1], g = patchLine(f, line, {...r.before, note, issue});
+    return totals(g).loads ? g : {...g, text: {...g.text, startTime: r.startTime}};      // nothing is counted: the work has not started
+}
+
 export function setDamage(f: Form, line: number, damage: string): Form {
     const at = f.remarks.findIndex(r => Number(r.lineNo) === line);
     if (at < 0) return damage ? {...f, remarks: [...f.remarks, newRemark(line, {damageRemark: damage})]} : f;

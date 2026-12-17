@@ -432,5 +432,7 @@
   "officeEmailHint": "Every finished tally is sent to this address",
   "officeSaved": "Office address saved",
   "contactManager": "Contact the work manager",
-  "doubleTapLine": "Double-click a line to open its card in the Sheet Tally"
+  "doubleTapLine": "Double-click a line to open its card in the Sheet Tally",
+  "rollbackTo": "Rollback to {0}",
+  "rolledBack": "Item {0}: back to {1}"
 }

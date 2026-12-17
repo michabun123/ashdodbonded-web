@@ -8,6 +8,7 @@ import {DamageField} from './DamageField';
 import {IssueButton} from './IssueDialog';
 import {Loads} from './Loads';
 import {PhotoBox} from './Photos';
+import {RollbackButton} from './RollbackButton';
 import {Barcode, Icon, IconButton, Modal} from './ui';
 
 /** One item: count, loads so far, package type, damage, photos and all the details from the paper. */
@@ -47,6 +48,7 @@ export function ItemDialog() {
             </div>
             {!readonly && state === 'waiting' && <div className="it-add"><button type="button" className="btn approve-btn" onClick={() => leave(() => requestApproval(no))}>
                 <Icon name="check"/> <span>{t('approveItem')}</span></button></div>}
+            {(state === 'waiting' || state === 'done') && <RollbackButton line={no}/>}
             {!readonly && state === 'started' && <div className="it-add"><button type="button" className="btn partial-btn" onClick={() => leave(() => requestApproval(no))}>
                 <Icon name="incomplete_circle"/> <span>{t('partialApprove')}</span></button></div>}
             {(!readonly || line.issue) && <div className="it-add"><IssueButton line={no} className={`btn ${line.issue || state === 'over' ? 'issue-btn' : 'outlined'}`} open={n => leave(() => openIssue(n))}/></div>}

@@ -8,6 +8,7 @@ import {ContactManager} from './ContactManager';
 import {IssueButton} from './IssueDialog';
 import {LabelsDialog} from './LabelsDialog';
 import {Loads} from './Loads';
+import {RollbackButton} from './RollbackButton';
 import {Icon, Modal} from './ui';
 
 /**
@@ -44,6 +45,7 @@ export function ApproveDialog({line: no}: {line: number}) {
                 <button type="button" className={`btn approve-btn ${partial ? 'partial-btn' : ''}`} disabled={!ready} onClick={finish}><Icon name={partial ? 'incomplete_circle' : 'check'}/> <span>{t(partial ? 'partialApprove' : 'approveItem')}</span></button>
                 {!printed && <small className="ap-first">{t('labelsFirst')}</small>}
                 {partial && !text && <small className="ap-first">{t('partialNeedsNote')}</small>}
+                <RollbackButton line={no}/>
                 <IssueButton line={no} className="btn outlined"/>
                 <button type="button" className="btn text" onClick={() => leaveApproval(no)}>{t('notYet')}</button>
             </div>
